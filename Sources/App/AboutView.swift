@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct AboutView: View {
+    @Environment(Appearance.self) private var appearance
+    private var palette: Palette { appearance.palette }
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     }
@@ -15,12 +17,12 @@ struct AboutView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Image(systemName: "sparkle")
                         .font(.system(size: 40))
-                        .foregroundStyle(Palette.mint)
+                        .foregroundStyle(palette.accent)
                         .accessibilityHidden(true)
                     Text("App.Name".localized)
                         .font(.largeTitle.weight(.semibold))
                     Text("About.Description".localized)
-                        .foregroundStyle(Palette.secondary)
+                        .foregroundStyle(palette.secondary)
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
@@ -29,7 +31,7 @@ struct AboutView: View {
                         .accessibilityIdentifier("about-version")
                         .textSelection(.enabled)
                     Text("About.Developer".localized)
-                        .foregroundStyle(Palette.secondary)
+                        .foregroundStyle(palette.secondary)
                 }
 
                 VStack(alignment: .leading, spacing: 16) {
@@ -40,12 +42,13 @@ struct AboutView: View {
                         Label("Privacy.FullPolicy".localized, systemImage: "hand.raised")
                     }.accessibilityIdentifier("about-privacy-link")
                 }
-                .tint(Palette.mint)
+                .tint(palette.accent)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(24)
         }
-        .background(Palette.background)
+        .foregroundStyle(palette.primary)
+        .background(palette.background)
         .navigationTitle("About.Title".localized)
     }
 }

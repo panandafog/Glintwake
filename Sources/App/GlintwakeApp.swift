@@ -3,10 +3,13 @@ import SwiftUI
 @main
 struct GlintwakeApp: App {
     @StateObject private var game = GameStore()
+    @State private var appearance = Appearance()
     var body: some Scene {
         WindowGroup {
             ContentView(game: game)
-                .preferredColorScheme(.dark)
+                .environment(appearance)
+                .preferredColorScheme(appearance.palette.scheme)
+                .tint(appearance.palette.accent)
                 #if os(macOS)
                 .frame(minWidth: 340, minHeight: 500)
                 #endif
@@ -19,23 +22,16 @@ struct GlintwakeApp: App {
     }
 }
 
-enum Palette {
-    static let background = Color(red: 0.035, green: 0.065, blue: 0.095)
-    static let panel = Color(red: 0.065, green: 0.105, blue: 0.14)
-    static let tile = Color(red: 0.09, green: 0.145, blue: 0.18)
-    static let mint = Color(red: 0.46, green: 0.94, blue: 0.79)
-    static let gold = Color(red: 1, green: 0.79, blue: 0.43)
-    static let coral = Color(red: 1, green: 0.43, blue: 0.40)
-    static let secondary = Color(red: 0.55, green: 0.66, blue: 0.71)
-}
-
 struct SoftButton: ButtonStyle {
+    @Environment(Appearance.self) private var appearance
     var highlighted = false
+
     func makeBody(configuration: Configuration) -> some View {
+        let palette = appearance.palette
         configuration.label
-            .foregroundStyle(highlighted ? Palette.background : Color.white)
+            .foregroundStyle(highlighted ? palette.background : palette.primary)
             .padding(.horizontal, 15).padding(.vertical, 13)
-            .background(highlighted ? Palette.mint : Palette.panel, in: RoundedRectangle(cornerRadius: 16))
+            .background(highlighted ? palette.accent : palette.panel, in: RoundedRectangle(cornerRadius: 16))
             .opacity(configuration.isPressed ? 0.65 : 1)
     }
 }

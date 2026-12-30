@@ -2,34 +2,57 @@ import SwiftUI
 
 struct BoardView: View {
     @ObservedObject var game: GameStore
+    @Environment(Appearance.self) private var appearance
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var palette: Palette { appearance.palette }
+    private var style: BoardStyle { appearance.style }
+
+    // The generator surrounds the board with walls. Keep all logical coordinates
+    // intact, and fall back to the full grid for saves with a playable edge.
+    private var inset: Int {
+        guard style != .classic, game.level.size > 2 else { return 0 }
+        let last = game.level.size - 1
+        let borderIsWall = (0...last).allSatisfy { i in
+            game.level.tile(at: Point(x: i, y: 0)) == .wall &&
+            game.level.tile(at: Point(x: i, y: last)) == .wall &&
+            game.level.tile(at: Point(x: 0, y: i)) == .wall &&
+            game.level.tile(at: Point(x: last, y: i)) == .wall
+        }
+        return borderIsWall ? 1 : 0
+    }
 
     var body: some View {
+        let border = inset
+        let side = game.level.size - 2 * border
+        let frame = RoundedRectangle(cornerRadius: style == .blueprint ? 8 : 24)
         GeometryReader { geometry in
-            let cell = geometry.size.width / CGFloat(game.level.size)
+            let cell = geometry.size.width / CGFloat(side)
+            let gap = style == .blueprint ? 0 : min(4, cell * 0.1)
             ZStack(alignment: .topLeading) {
-                ForEach(0..<(game.level.size * game.level.size), id: \.self) { index in
-                    let p = Point(x: index % game.level.size, y: index / game.level.size)
-                    tile(p, cell: cell)
-                        .frame(width: cell - 4, height: cell - 4)
-                        .position(center(p, cell: cell))
+                if style == .orbit { orbitGrid(side: side, cell: cell) }
+                ForEach(0..<(side * side), id: \.self) { index in
+                    let p = Point(x: index % side + border, y: index / side + border)
+                    tile(p, cell: cell, border: border)
+                        .frame(width: cell - gap, height: cell - gap)
+                        .position(center(p, cell: cell, border: border))
                 }
                 if game.trail.count > 1 && !reduceMotion {
-                    route(game.trail, cell: cell)
-                        .stroke(Palette.mint.opacity(0.18), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [2, 6]))
+                    route(game.trail, cell: cell, border: border)
+                        .stroke(palette.accent.opacity(style == .classic ? 0.18 : 0.38),
+                                style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [2, 6]))
                         .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
                 if let hint = game.hint {
                     let path = Rules.move(game.position, in: game.level, action: hint).path
-                    route([game.position.point] + path, cell: cell)
-                        .stroke(Palette.gold.opacity(0.8), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [5, 5]))
+                    route([game.position.point] + path, cell: cell, border: border)
+                        .stroke(palette.gold.opacity(0.9), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [5, 5]))
                         .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
-                traveller
-                    .frame(width: cell * 0.53, height: cell * 0.53)
-                    .position(center(game.position.point, cell: cell))
+                Traveller(style: style, cell: cell, dead: game.position.dead)
+                    .position(center(game.position.point, cell: cell, border: border))
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: game.position.point)
-                    .allowsHitTesting(false)
             }
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 16).onEnded { value in
@@ -39,77 +62,60 @@ struct BoardView: View {
             })
         }
         .aspectRatio(1, contentMode: .fit)
-        .padding(9)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 25))
-        .overlay(RoundedRectangle(cornerRadius: 25).stroke(Color.white.opacity(0.07), lineWidth: 1))
+        .padding(style == .blueprint ? 6 : 9)
+        .background(palette.panel, in: frame)
+        .overlay(frame.strokeBorder(palette.accent.opacity(style == .classic ? 0.09 : 0.28), lineWidth: 1))
         .accessibilityIdentifier("board")
     }
 
-    private func center(_ p: Point, cell: CGFloat) -> CGPoint {
-        CGPoint(x: (CGFloat(p.x) + 0.5) * cell, y: (CGFloat(p.y) + 0.5) * cell)
+    private func center(_ p: Point, cell: CGFloat, border: Int) -> CGPoint {
+        CGPoint(x: (CGFloat(p.x - border) + 0.5) * cell, y: (CGFloat(p.y - border) + 0.5) * cell)
     }
 
-    private func route(_ points: [Point], cell: CGFloat) -> Path {
+    private func route(_ points: [Point], cell: CGFloat, border: Int) -> Path {
         Path { path in
-            guard let first = points.first else { return }
-            path.move(to: center(first, cell: cell))
-            for point in points.dropFirst() { path.addLine(to: center(point, cell: cell)) }
+            // Every slide is straight. Leave the symbols on the two end cells unobscured.
+            guard let first = points.first, let last = points.last, first != last else { return }
+            let a = center(first, cell: cell, border: border)
+            let b = center(last, cell: cell, border: border)
+            let length = hypot(b.x - a.x, b.y - a.y)
+            guard length > 0 else { return }
+            let dx = (b.x - a.x) / length, dy = (b.y - a.y) / length
+            let start = first == game.level.exit || game.level.tile(at: first) == .stop ? cell * 0.30 : 0
+            let end = last == game.position.point ? 0 : cell * 0.25
+            path.move(to: CGPoint(x: a.x + dx * start, y: a.y + dy * start))
+            path.addLine(to: CGPoint(x: b.x - dx * end, y: b.y - dy * end))
         }
     }
 
-    private var traveller: some View {
-        ZStack {
-            Circle().fill(game.position.dead ? Palette.coral : Palette.mint)
-                .shadow(color: Palette.mint.opacity(0.35), radius: 12)
-            Image(systemName: game.position.dead ? "xmark" : "sparkle")
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(Palette.background)
-        }
+    private func orbitGrid(side: Int, cell: CGFloat) -> some View {
+        Path { path in
+            let end = cell * (CGFloat(side) - 0.5)
+            for index in 0..<side {
+                let p = cell * (CGFloat(index) + 0.5)
+                path.move(to: CGPoint(x: cell / 2, y: p))
+                path.addLine(to: CGPoint(x: end, y: p))
+                path.move(to: CGPoint(x: p, y: cell / 2))
+                path.addLine(to: CGPoint(x: p, y: end))
+            }
+        }.stroke(palette.accent.opacity(0.2), lineWidth: 1).accessibilityHidden(true)
     }
 
-    private func tile(_ p: Point, cell: CGFloat) -> some View {
+    private func tile(_ p: Point, cell: CGFloat, border: Int) -> some View {
         let kind = game.level.tile(at: p)
         let gem = game.level.gems.firstIndex(of: p).map { game.position.gems & (1 << $0) == 0 } ?? false
-        return ZStack {
-            RoundedRectangle(cornerRadius: 8)
-                .fill(kind == .wall ? Palette.background.opacity(0.8) : Palette.tile)
-            if kind == .wall {
-                RoundedRectangle(cornerRadius: 3).fill(Color.white.opacity(0.06))
-                    .frame(width: cell * 0.28, height: 3)
-            }
-            if kind == .stop {
-                Circle().stroke(Palette.mint.opacity(0.75), lineWidth: 2)
-                    .padding(cell * 0.23)
-                Circle().fill(Palette.mint.opacity(0.12)).padding(cell * 0.33)
-            }
-            if kind == .hazard {
-                Image(systemName: "burst.fill")
-                    .font(.system(size: cell * 0.40))
-                    .foregroundStyle(Palette.coral)
-            }
-            if p == game.level.exit {
-                Image(systemName: "arrow.down.right.and.arrow.up.left")
-                    .font(.system(size: cell * 0.36, weight: .medium))
-                    .foregroundStyle(game.position.gems == game.level.allGems ? Palette.mint : Palette.secondary)
-                RoundedRectangle(cornerRadius: 7)
-                    .stroke(game.position.gems == game.level.allGems ? Palette.mint : Palette.secondary.opacity(0.4), lineWidth: 1.5)
-                    .padding(5)
-            }
-            if gem {
-                Image(systemName: "diamond.fill")
-                    .font(.system(size: cell * 0.31))
-                    .foregroundStyle(Palette.gold)
-                    .shadow(color: Palette.gold.opacity(0.22), radius: 8)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(cellLabel(p, kind: kind, gem: gem))
+        return BoardTile(style: style, kind: kind, cell: cell, gem: gem, exit: p == game.level.exit,
+                         open: game.position.gems == game.level.allGems, occupied: p == game.position.point)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(cellLabel(p, kind: kind, gem: gem, border: border))
     }
 
-    private func cellLabel(_ p: Point, kind: Tile, gem: Bool) -> String {
-        var parts = ["Cell.Coordinates".localized(p.y + 1, p.x + 1)]
+    private func cellLabel(_ p: Point, kind: Tile, gem: Bool, border: Int) -> String {
+        var parts = ["Cell.Coordinates".localized(p.y + 1 - border, p.x + 1 - border)]
         if p == game.position.point { parts.append("Cell.Traveller".localized) }
-        if p == game.level.exit { parts.append("Cell.Exit".localized) }
+        if p == game.level.exit {
+            parts.append(game.position.gems == game.level.allGems ? "Cell.ExitOpen".localized : "Cell.Exit".localized)
+        }
         if gem { parts.append("Cell.Crystal".localized) }
         switch kind {
         case .wall: parts.append("Cell.Wall".localized)

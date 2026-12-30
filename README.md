@@ -32,7 +32,7 @@ run `xcodegen generate` (XcodeGen is only a development tool).
   otherwise it asks you to undo.
 - Mac: Q W E / A D / Z X C; arrow keys for cardinal moves.
 
-Only the current board, its move history, a one-time completion flag, and solved
+The current board, its move history, a one-time completion flag, and solved
 counts for each difficulty are saved locally. The actual board is stored, so a
 generator update cannot replace an unfinished puzzle. Undoing or restarting a
 completed board never increments the count again. Switching difficulty or choosing
@@ -52,9 +52,24 @@ Formatted values have complete localized format strings, including accessibility
 The play screen does not scroll: the board fits the space remaining after controls,
 with a side-by-side arrangement in wide windows. Instructions live in Help.
 The native Mac window starts at 420×640 and can shrink to 340×500 points.
-Only the help and difficulty picker sheets scroll.
+Settings and help sheets can scroll independently of the play screen.
 Help → **About the game** shows the installed version and build number, the author,
 and links to support and the privacy policy. Version details come from the app bundle.
+
+## Appearance
+
+Open the paint palette beside Help to change the board, colors and arrow position.
+Each choice applies immediately and is saved locally, independently of puzzle progress.
+**Restore default appearance** selects Classic, Mint and left-hand arrows.
+
+- Classic shows the full 7×7 board and the used/limit counter.
+- Prism uses faceted gems, Orbit uses round cells, and Blueprint uses a continuous
+  grid with hatched walls. These layouts show remaining moves and put the sound
+  button in the header. They draw an all-wall outer row and column on each side as
+  a frame, leaving more room for the same playable cells. The solver, moves,
+  swipe directions, hint paths and saved board coordinates stay the same.
+- Choose any of the dark Mint, Dusk and Graphite palettes or the light Sand, Ice
+  and Bloom palettes with any board style.
 
 ## Audio
 
@@ -138,7 +153,7 @@ profile-specific fallback boards, and completion credit across undo, restart,
 serialization, and puzzle replacement, plus migration of old movement rules.
 UI tests cover a full restart after exhausting the move limit, the strict move limit,
 one-time counters, next puzzle, changing difficulty, skipping a puzzle, restoring
-the exact current board, sound preferences, and Russian portrait/landscape layouts.
+the exact current board, sound and appearance preferences, and Russian portrait/landscape layouts.
 iPhone direction buttons remain 56×56 points; the play screen never scrolls.
 
 Source layout:

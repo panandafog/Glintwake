@@ -1,7 +1,8 @@
 # Glintwake screenshots with FramePilot
 
-FramePilot is local tooling from `../FramePilot`, not an app dependency. The app
-has one appearance, so presets capture dark only. Languages: en-US and ru-RU.
+FramePilot is local tooling from `../FramePilot`, not an app dependency. The capture
+scenes use Classic, Mint and left-hand arrows regardless of saved appearance.
+Presets capture dark only. Languages: en-US and ru-RU.
 
 ## Prepare
 
@@ -58,7 +59,7 @@ xcodebuild -project Glintwake.xcodeproj -scheme 'Glintwake Screenshots' \
 These are fixed, solver-verified boards shown by the ordinary game UI. There is no
 special marketing view. Fixtures and screenshot argument handling are inside
 `#if DEBUG`. Scenes disable game persistence and audio and do not load saved player
-progress; they never overwrite the normal save or sound preferences. Unknown scene
+progress; they never overwrite the normal save, sound or appearance preferences. Unknown scene
 names remain isolated and do not expose readiness. Release ignores screenshot and
 UI-test arguments. `Scripts/verify-release.py` scans built Release bundles for them.
 

@@ -42,14 +42,133 @@ final class GlintwakeUITests: XCTestCase {
         XCTAssertFalse(app.buttons["undo"].isEnabled)
     }
 
-    private func boardState(_ app: XCUIApplication) -> [String] {
+    private func boardState(_ app: XCUIApplication, visibleCells: Int = 49) -> [String] {
         // Compare all semantic cells, independently of decorative SF Symbols and
         // the accessibility traversal order of the animated traveller overlay.
         let cells = app.descendants(matching: .any).matching(identifier: "board")
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Row "))
             .allElementsBoundByIndex.map(\.label).sorted()
-        XCTAssertEqual(cells.count, 49)
+        XCTAssertEqual(cells.count, visibleCells)
         return cells
+    }
+
+    func testAppearancePreservesMovesAndPersistsIndependently() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.buttons["direction-2"].waitForExistence(timeout: 10))
+        app.buttons["direction-2"].tap()
+        app.buttons["hint"].tap()
+        let original = boardState(app)
+        app.buttons["appearance"].tap()
+        XCTAssertTrue(app.buttons["style-classic"].isSelected)
+        XCTAssertTrue(app.buttons["theme-mint"].isSelected)
+        app.buttons["style-prism"].tap()
+        app.buttons["theme-ice"].tap()
+        let right = app.segmentedControls["arrow-side"].buttons["Right"]
+        if !right.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        right.tap()
+        app.buttons["appearance-done"].tap()
+        XCTAssertTrue(app.staticTexts["guidance"].label.contains("highlighted"))
+        XCTAssertEqual(app.staticTexts["moves"].label, "2 moves left")
+        let enlarged = boardState(app, visibleCells: 25)
+        XCTAssertGreaterThan(app.buttons["direction-0"].frame.midX, app.buttons["undo"].frame.midX)
+
+        app.terminate()
+        app.launchArguments.append("--keep-test-session")
+        app.launch()
+        XCTAssertTrue(app.buttons["appearance"].waitForExistence(timeout: 10))
+        XCTAssertEqual(boardState(app, visibleCells: 25), enlarged)
+        XCTAssertGreaterThan(app.buttons["direction-0"].frame.midX, app.buttons["undo"].frame.midX)
+        app.buttons["appearance"].tap()
+        XCTAssertTrue(app.buttons["style-prism"].isSelected)
+        XCTAssertTrue(app.buttons["theme-ice"].isSelected)
+        let reset = app.buttons["appearance-reset"]
+        if !reset.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        reset.tap()
+        app.buttons["appearance-done"].tap()
+        XCTAssertEqual(boardState(app), original)
+        XCTAssertTrue(app.buttons["undo"].isEnabled)
+    }
+
+    func testAppearanceCombinationsInRussian() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--screenshot-scene=gameplay", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
+        app.launch()
+        XCTAssertTrue(app.buttons["appearance"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.buttons["appearance"].label, "Оформление")
+        for (style, theme) in [("prism", "mint"), ("orbit", "twilight"), ("blueprint", "sand"),
+                               ("classic", "bloom"), ("prism", "ice"), ("orbit", "graphite")] {
+            app.buttons["appearance"].tap()
+            app.buttons["style-\(style)"].tap()
+            let color = app.buttons["theme-\(theme)"]
+            if !color.isHittable { app.scrollViews.firstMatch.swipeUp() }
+            color.tap()
+            XCTAssertTrue(color.isSelected)
+            XCTAssertTrue(app.buttons["style-\(style)"].isSelected)
+            if theme == "mint" || theme == "sand" { captureAppearance("appearance-picker-" + theme) }
+            app.buttons["appearance-done"].tap()
+            XCTAssertTrue(app.buttons["direction-0"].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.scrollViews.count, 0)
+            XCTAssertTrue(app.staticTexts[style == "classic" ? "Лимит ходов: 7" : "Ещё 5 ходов"].exists)
+            captureAppearance("\(style)-\(theme)")
+        }
+    }
+
+    func testEnlargedBoardSwipeAndLandscapeResult() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        app.launch()
+        XCTAssertTrue(app.buttons["appearance"].waitForExistence(timeout: 10))
+        app.buttons["appearance"].tap()
+        app.buttons["style-blueprint"].tap()
+        app.buttons["theme-sand"].tap()
+        app.buttons["appearance-done"].tap()
+        let board = app.descendants(matching: .any)["board"].firstMatch
+        let screen = app.windows.firstMatch
+        if screen.frame.width >= 640 && screen.frame.height > screen.frame.width {
+            // In a tall iPad window the controls belong below the full-width board.
+            XCTAssertGreaterThan(app.buttons["direction-0"].frame.minY, screen.frame.height * 0.6)
+        }
+        let start = board.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        let end = board.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        start.press(forDuration: 0.1, thenDragTo: end)
+        XCTAssertTrue(app.staticTexts["Ещё 2 хода"].waitForExistence(timeout: 3))
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        expectation(for: NSPredicate { _, _ in screen.frame.width > screen.frame.height }, evaluatedWith: screen)
+        waitForExpectations(timeout: 5)
+        for id in ["appearance", "audio-settings", "help", "direction-0", "direction-4", "hint", "undo", "restart"] {
+            let element = app.buttons[id]
+            XCTAssertTrue(element.isHittable && screen.frame.contains(element.frame), id)
+            if id.hasPrefix("direction-") { assertDirectionSize(element.frame) }
+        }
+        app.buttons["direction-4"].tap()
+        XCTAssertTrue(app.staticTexts["Последний ход"].waitForExistence(timeout: 3))
+        captureAppearance("blueprint-landscape")
+        app.buttons["direction-6"].tap()
+        XCTAssertTrue(app.staticTexts["victory"].waitForExistence(timeout: 5))
+        captureAppearance("blueprint-victory")
+        app.buttons["undo"].tap()
+        XCTAssertTrue(app.staticTexts["Последний ход"].waitForExistence(timeout: 3))
+        XCTAssertEqual(app.scrollViews.count, 0)
+    }
+
+    private func assertDirectionSize(_ frame: CGRect, file: StaticString = #filePath, line: UInt = #line) {
+        // XCTest converts screen coordinates to points. A 56 pt edge can be 55.99999999999997.
+        XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 56 - 0.000_001, file: file, line: line)
+    }
+
+    private func captureAppearance(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     func testRestartAfterExhaustionRestoresWholeBoard() {
@@ -191,10 +310,7 @@ final class GlintwakeUITests: XCTestCase {
             for id in ["help", "direction-0", "direction-4", "hint", "undo", "restart"] {
                 let element = app.buttons[id]
                 XCTAssertTrue(element.isHittable, "Control offscreen: \(id)")
-                if id.hasPrefix("direction-") {
-                    XCTAssertGreaterThanOrEqual(element.frame.width, 56)
-                    XCTAssertGreaterThanOrEqual(element.frame.height, 56)
-                }
+                if id.hasPrefix("direction-") { assertDirectionSize(element.frame) }
                 XCTAssertTrue(screen.frame.contains(element.frame), "Clipped: \(id)")
             }
             XCTAssertTrue(screen.frame.contains(board.frame))
