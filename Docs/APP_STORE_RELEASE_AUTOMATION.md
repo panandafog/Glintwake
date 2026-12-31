@@ -1,7 +1,7 @@
 # App Store release automation
 
-The pipeline was split using the verified Farport implementation. All changes are
-prepared on `dev`; `master`, the published release and App Store data are unchanged.
+Each stage requires a separate manual dispatch. The upload and preparation stages
+can run on `dev` or `master`. Only `master` can submit an existing release for review.
 
 ## Workflows
 
@@ -11,6 +11,7 @@ prepared on `dev`; `master`, the published release and App Store data are unchan
 | Release automation checks | PRs and changes to release files | Offline API/security/workflow tests and real fastlane option validation |
 | Upload App Store Build | Manual, master or dev | Audit signing, build or restore a package, upload, wait for VALID |
 | Prepare App Store Review | Manual, master or dev | Metadata/screenshots, exact build selection, review draft or read-only status |
+| Submit App Store Review | Manual, master only | Recheck the confirmed draft and send that exact version to App Review |
 
 Normal CI has no Apple secrets and never uploads a binary. Upload and review use
 the `app-store` environment, explicitly permit only `panandafog/Glintwake` and
@@ -68,6 +69,25 @@ checksums/order/COMPLETE state, and matching review item/draft. READY_FOR_REVIEW
 reported only after Apple confirms it. Existing matching ready drafts are checked
 read-only; an old build in a ready draft requires an explicit owner decision in ASC.
 Active submitted reviews and live versions are not rewritten or cancelled.
+
+### Submit App Store Review
+
+`.github/workflows/app-store-submit.yml` accepts `platform`, `build_number` and
+`confirmation`. For example, to submit both drafts for 0.2.0 build 7, select
+`both`, enter `7` and type `SUBMIT 0.2.0 (7) both`. The string must match the
+marketing version in the selected commit, exact build number and platform.
+
+Only a fresh dispatch is accepted. Before the first write, the job verifies all
+requested platforms, localized text, ordered screenshot checksums, review notes,
+manual release mode and a single ready version in each draft. It checks the
+selected build and draft again just before submitting each platform. Its only
+permitted write is to submit that draft. The job reads both the version and
+submission back from Apple to confirm WAITING_FOR_REVIEW or IN_REVIEW.
+
+If a request times out, check App Store Connect before another dispatch. A
+partial success can be followed by a fresh dispatch for just the remaining
+platform, for example `SUBMIT 0.2.0 (7) macos`. There is no automatic retry
+of the submit request. Publication after approval is a separate manual action.
 
 ## Signing secrets
 
@@ -144,10 +164,12 @@ AppStore/release-notes/<VERSION>/<en-US|ru-RU>.txt. Russian source folders use r
 while Apple's API locale is ru. Public support/privacy URLs are verified before
 metadata changes. Optional omitted values do not clear existing remote data.
 
-Current 40 PNGs include iPhone, iPad, Mac and both Duo displays, EN/RU. Capture is
-separate local tooling (Docs/FramePilot.md); CI does not launch GUI captures.
-Duo PNGs remain excluded from API upload until official supported display types
-are configured. No made-up slot identifiers or resized substitute images are used.
+The [FramePilot workflow](FramePilot.md) produces 50 PNGs across EN/RU.
+Each locale includes five scenes on iPhone, iPad and Mac, plus five scenes
+on each iPhone Duo display. Both Duo displays share an ordered
+`APP_IPHONE_DUO` set, with the open display first. The upload checks native
+dimensions and stops if a required set is unavailable. CI uses the checked-in
+captures and does not launch GUI sessions.
 
 Current game age answers are explicit in AppStore/release.json. The initial
 questionnaire is complete, read back after modification and determines Apple's
@@ -158,8 +180,8 @@ Rights, agreements, applicable trader status and any legal/export declarations.
 Our first real release confirmed these are enforced when adding a review item.
 Nested Apple associatedErrors now appear as sanitized actionable diagnostics.
 
-No workflow invokes Submit for Review, publication, review cancellation or phased
-release changes. Final submission and release remain owner actions.
+Upload and preparation leave submission to the separately confirmed action.
+No job publishes, cancels an active review or changes an existing phased release.
 
 ## Local verification
 
@@ -180,5 +202,4 @@ without signing and verifies the bundle using Scripts/verify-release.py.
 
 Historical production proof: build 5, both platforms VALID and READY_FOR_REVIEW:
 https://github.com/panandafog/Glintwake/actions/runs/43465656415
-The new split workflows must be distinguished from this historical verification;
-o new delivery to Apple is implied by local/offline tests or unsigned builds.
+The upload and review reports for each new build record its own Apple status.

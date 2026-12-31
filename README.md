@@ -5,7 +5,7 @@ crystals, plan your stops, and reach the activated exit using sliding moves.
 
 ## Run
 
-Open `Glintwake.xcodeproj` in Xcode 16 or newer (validated with Xcode 26.6).
+Open `Glintwake.xcodeproj` in Xcode. The release workflows use Xcode 27.2.
 
 - **Glintwake** is the single app target and scheme: choose an iPhone/iPad
   (iOS 17+) or **My Mac** (native macOS 14+) as the run destination.
@@ -150,8 +150,9 @@ FramePilot setup are documented in [Docs/FramePilot.md](Docs/FramePilot.md).
 Signed archive validation, App Store Connect fields and device/TestFlight checks
 remain release gates; local preparation does not submit or publish the app.
 Release automation and the one-time GitHub/Apple setup are documented in
-[App Store release automation](Docs/APP_STORE_RELEASE_AUTOMATION.md). The manual
-GitHub workflow prepares a Draft Review Submission; the owner presses Submit for Review.
+[App Store release automation](Docs/APP_STORE_RELEASE_AUTOMATION.md). Separate
+manual workflows upload the build, prepare a draft and submit it for review.
+Publication after approval stays manual in App Store Connect.
 The generator guarantees solvability, not a unique or aesthetically ideal route.
 
 ## Tests

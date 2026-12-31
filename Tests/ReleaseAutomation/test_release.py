@@ -27,17 +27,17 @@ def resource(kind, id, attrs=None, rels=None):
 
 class FakeAPI:
     """In-memory Apple resource graph; never makes a network call."""
-    def __init__(self):
+    def __init__(self, app_id="app"):
         self.records = {}
         self.calls = []
         self.counter = 0
-        self.app = self.add(resource("apps", "app", {"bundleId": "com.panandafog.glintwake"}))
+        self.app = self.add(resource("apps", app_id, {"bundleId": "com.panandafog.glintwake"}))
         for name in ("GAMES", "GAMES_PUZZLE"):
             self.add(resource("appCategories", name))
         self.pre = self.add(resource("preReleaseVersions", "pre", {"version": identity("ios")["version"], "platform": "IOS"}))
         self.add(resource("builds", "build", {"version": identity("ios")["build"], "processingState": "VALID", "expired": False, "usesNonExemptEncryption": False},
-                          {"app": ("apps", "app"), "preReleaseVersion": ("preReleaseVersions", "pre")}))
-        self.add(resource("appInfos", "info", {"state": "PREPARE_FOR_SUBMISSION"}, {"app": ("apps", "app")}))
+                          {"app": ("apps", app_id), "preReleaseVersion": ("preReleaseVersions", "pre")}))
+        self.add(resource("appInfos", "info", {"state": "PREPARE_FOR_SUBMISSION"}, {"app": ("apps", app_id)}))
         self.add(resource("ageRatingDeclarations", "age", {}, {"appInfo": ("appInfos", "info")}))
 
     def add(self, value):
@@ -548,11 +548,11 @@ class StateTests(unittest.TestCase):
         files = screenshot_files(group, "en-US")
         with patch("Scripts.release.asc.upload_asset_operations") as upload:
             screenshots(self.store, locales["en-US"], group, files)
-            self.assertEqual(upload.call_count, 4)
+            self.assertEqual(upload.call_count, len(files))
             upload.reset_mock()
             screenshots(self.store, locales["en-US"], group, files)
             upload.assert_not_called()
-        self.assertEqual(sum(kind == "appScreenshots" for kind, _ in self.api.records), 4)
+        self.assertEqual(sum(kind == "appScreenshots" for kind, _ in self.api.records), len(files))
 
     def test_screenshot_partial_upload_is_resumable(self):
         version = self.store.ensure_version()
@@ -564,7 +564,7 @@ class StateTests(unittest.TestCase):
                 screenshots(self.store, locales["en-US"], group, files)
         with patch("Scripts.release.asc.upload_asset_operations"):
             screenshots(self.store, locales["en-US"], group, files)
-        self.assertEqual(sum(kind == "appScreenshots" for kind, _ in self.api.records), 4)
+        self.assertEqual(sum(kind == "appScreenshots" for kind, _ in self.api.records), len(files))
 
     def test_unmanaged_screenshots_are_not_deleted(self):
         version = self.store.ensure_version()
@@ -762,10 +762,25 @@ class ConfigTests(unittest.TestCase):
     def test_metadata_and_native_screenshot_matrix(self):
         config, locales, review, _ = metadata()
         total = sum(len(screenshot_files(g, locale)) for g in config["screenshotGroups"] for locale in locales)
-        self.assertEqual(total, 40)
+        self.assertEqual(total, 50)
         self.assertFalse(review["demoAccountRequired"])
         self.assertNotIn("contactPhone", review)
         self.assertNotIn("marketingUrl", locales["en-US"])
+
+    def test_duo_displays_are_uploaded_together_and_never_skipped(self):
+        config, locales, _, _ = metadata()
+        groups = [g for g in config["screenshotGroups"] if g["displayType"] == "APP_IPHONE_DUO"]
+        self.assertEqual(len(groups), 1)
+        group = groups[0]
+        self.assertEqual(group["platform"], "IOS")
+        for locale in locales:
+            files = screenshot_files(group, locale)
+            self.assertEqual([x.parent.parent.name for x in files], ["primary-1"] * 5 + ["primary"] * 5)
+            self.assertEqual([x.stem for x in files[:5]], ["01-gameplay", "02-planning", "03-appearance",
+                                                           "04-victory", "05-difficulty"])
+            self.assertEqual([x.name for x in files[:5]], [x.name for x in files[5:]])
+            with self.assertRaises(ReleaseError):
+                screenshot_files(group | {"displays": group["displays"][:1]}, locale)
 
     def test_version_build_source_and_injection_rejection(self):
         self.assertEqual(identity("macos")["platform"], "MAC_OS")

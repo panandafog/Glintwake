@@ -32,7 +32,7 @@ def next_action(report):
     ident = report["identity"]
     build = ident.get("build", "the same number")
     if report.get("verification", "").startswith("READY_FOR_REVIEW") and report.get("outcome") == "SUCCEEDED":
-        return "Check the draft in App Store Connect, then manually choose Submit for Review. Nothing was submitted or published."
+        return "Inspect the draft, then run Submit App Store Review on master for this exact build. Nothing was submitted or published."
     if report.get("uploadComplete") and report.get("outcome") == "SUCCEEDED":
         return f"Run Prepare App Store Review with build_number {build} and the same platform(s). No rebuild is needed."
     if ident.get("platform") == "PREFLIGHT" and report.get("outcome") == "SUCCEEDED":
