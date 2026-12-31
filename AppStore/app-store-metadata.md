@@ -4,8 +4,8 @@
 
 | Поле | Значение |
 | --- | --- |
-| Name | Glintwake — доступность имени проверить при создании карточки |
-| Version / Build | 0.2.0 / 6 — текущие значения исходников |
+| Name | Glintwake |
+| Version / Build | 0.2.0 / 7 в проекте. Точный номер загрузки выбирает CI |
 | Bundle ID | `com.panandafog.glintwake`, один app target для iOS/iPadOS и native macOS |
 | Primary language | English (U.S.) |
 | Category | Games → Puzzle; дополнительную категорию можно не указывать |
@@ -17,15 +17,12 @@
 | Export compliance | Нет собственной криптографии; `ITSAppUsesNonExemptEncryption = NO` |
 | Sign-in required | No |
 | App Review contact | Andrei Pantiukhin, panandafog@icloud.com |
-| App Review phone | Заполнить действующий телефон в ASC |
-| Price / Availability | Выбрать цену, страны и дату выпуска в ASC |
+| App Review phone | GitHub Secret `ASC_REVIEW_CONTACT_PHONE` |
+| Price / Availability | Сохраняем текущие настройки App Store Connect |
 | Age rating | Проверить актуальную анкету: полный набор ответов текущей игры находится в `AppStore/release.json` и заполняется workflow. Нет UGC, общения, ставок, рекламы, сцен насилия или встроенного браузера; абстрактные ловушки. Итоговый рейтинг рассчитывает Apple; Kids Category автоматически не выбирается |
 
-Ссылки заработают после push файлов в публичный `master` репозитория. Перед
-отправкой проверить их без авторизации. Это ещё не выполненная публикация страниц.
-
-В первой версии поле What's New не требуется. Не использовать слова beta/demo/MVP
-в публичном описании. Скриншоты отражают текущую игру; сцены захвата не входят в Release.
+Ссылки на поддержку и политику ведут в публичный `master`. Перед отправкой CI проверяет их без авторизации.
+Тексты What's New лежат в `AppStore/release-notes/<версия>/`. Сцены захвата скриншотов доступны только в Debug.
 
 ## en-US
 
@@ -63,9 +60,12 @@ Choose Easy, Medium or Hard. Puzzles are generated on your device and checked fo
 ROOM TO THINK
 Undo a move, restart the same board or ask for a hint. There is no timer and no limited supply of lives. Soft sound effects and a quiet background composition can be switched off independently.
 
-Play offline on iPhone, iPad and natively on Mac. Swipe or use the direction buttons; on Mac, keyboard controls are also available. English and Russian are included.
+MAKE THE BOARD YOURS
+Try a moonlit pond, a glass mosaic or a grid of keys. Mix eight board styles with six palettes, switch between day and night, or follow your system settings. Place the arrows on the side that feels most comfortable.
 
-No account, advertising, tracking or in-app purchases. Progress stays on your device; it does not sync between devices.
+Play offline on iPhone, iPad and Mac. Fold or unfold iPhone Duo and keep playing from the same move. Swipe or use the direction buttons. On Mac you can also play with the keyboard. English and Russian are included.
+
+No account, advertising, tracking or in-app purchases. Progress stays on each device.
 ```
 
 ### Keywords
@@ -79,11 +79,15 @@ sliding,puzzle,logic,crystal,route,path,brain,offline,relax,challenge,grid,maze
 ```text
 Glintwake is an offline, single-player sliding puzzle. No account, login, server, subscription or purchase is required.
 
-Collect all crystals and reach the exit within the minimum move count displayed above the board. Swipe in eight directions or use the direction buttons. A hazard or an exhausted move budget ends the attempt; Restart resets the same board, while Undo cancels one move.
+Collect all crystals and reach the exit within the displayed move limit. Swipe in eight directions or use the direction buttons. A hazard or an exhausted move budget ends the attempt. Restart resets the board and Undo cancels one move.
 
-The difficulty button at the top opens Easy / Medium / Hard, solved counts, and Another puzzle. A win adds to that difficulty's count once; Next level opens a new generated puzzle. Hint shows an optimal next step when a finish within the remaining budget is possible. On Mac, use Q W E / A D / Z X C or arrow keys.
+The difficulty button at the top opens Easy / Medium / Hard, solved counts, and Another puzzle. Next level generates a new puzzle after a win. Hint shows an optimal next step when a finish within the remaining budget is possible. On Mac, use Q W E / A D / Z X C or arrow keys.
 
-Privacy and support are accessible from How to play. Progress and sound preferences stay locally on the device. There is no cloud sync or developer-operated backend.
+In 0.2.0, open Appearance using the palette button beside Help. Try the eight board styles, six palettes, Auto / Day / Night modes and left or right arrow placement. Changing appearance preserves the current puzzle. On iPhone and iPad, Match icon to board applies the selected style and palette when the sheet closes. Turning it off restores the original icon. The system controls icon tint and transparency.
+
+On iPhone Duo, fold or unfold during play to check the layout on both displays. Win or exhaust the move budget to see the animated result panel replace the controls without moving the board. Reduce Motion is supported. Input stays locked while sliding without flashing the buttons.
+
+How to play includes About the game, version and build numbers, support and privacy. Progress, appearance and sound preferences stay on the device. There is no cloud sync or developer-operated backend.
 
 The App Store screenshots use representative states of the real interface. Capture fixtures are development-only and absent from Release builds.
 ```
@@ -124,7 +128,10 @@ Glintwake
 ЕСТЬ ВРЕМЯ ПОДУМАТЬ
 Отмени ход, начни то же поле заново или воспользуйся подсказкой. Таймера и ограниченного запаса жизней нет. Мягкие звуковые эффекты и спокойную фоновую музыку можно отключать отдельно.
 
-Играй офлайн на iPhone, iPad и нативно на Mac. Управляй свайпами или стрелками на экране, а на Mac — ещё и клавиатурой. Доступны русский и английский языки.
+ВЫБЕРИ ОФОРМЛЕНИЕ
+Попробуй пруд с кувшинками, стеклянную мозаику или поле из клавиш. Сочетай восемь стилей с шестью палитрами. Выбери дневной или ночной режим либо доверь выбор системе. Перенеси стрелки под удобную руку.
+
+Играй офлайн на iPhone, iPad и Mac. Сложи или раскрой iPhone Duo и продолжай с того же хода. Управляй свайпами или стрелками на экране, а на Mac ещё и клавиатурой. Доступны русский и английский языки.
 
 Без аккаунтов, рекламы, отслеживания и встроенных покупок. Прогресс хранится на устройстве и не синхронизируется между устройствами.
 ```

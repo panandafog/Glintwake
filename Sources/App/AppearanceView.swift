@@ -1,34 +1,123 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
+
+struct AppearanceSheet: ViewModifier {
+    @Binding var isPresented: Bool
+
+    #if os(iOS)
+    @Environment(Appearance.self) private var appearance
+    @State private var initialIcon: BoardIcon?
+    @State private var changeFailed = false
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $isPresented, onDismiss: finishEditing) {
+                AppearanceView()
+                    .onAppear {
+                        if initialIcon == nil { initialIcon = appearance.homeIcon }
+                    }
+            }
+            .alert("Appearance.Icon.Error".localized, isPresented: $changeFailed) {
+                Button("Appearance.Icon.Retry".localized) { updateHomeIcon() }
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Appearance.Icon.Saved".localized)
+            }
+    }
+
+    private func finishEditing() {
+        defer { initialIcon = nil }
+        // Choosing multiple swatches produces at most one system notification.
+        // Opening the sheet, changing only brightness and backgrounding never write an icon.
+        guard let initialIcon, initialIcon != appearance.homeIcon else { return }
+        updateHomeIcon()
+    }
+
+    private func updateHomeIcon() {
+        #if DEBUG
+        // Never change a developer's real Home Screen during fixture or UI test runs.
+        guard !ScreenshotSupport.isRequested, !ProcessInfo.processInfo.arguments.contains("--ui-testing") else { return }
+        #endif
+        let app = UIApplication.shared
+        let name = appearance.homeIcon.alternateName
+        guard app.supportsAlternateIcons, app.alternateIconName != name else { return }
+        Task {
+            do {
+                try await app.setAlternateIconName(name)
+            } catch {
+                changeFailed = true
+            }
+        }
+    }
+    #else
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $isPresented) { AppearanceView() }
+    }
+    #endif
+}
 
 struct AppearanceView: View {
     @Environment(Appearance.self) private var appearance
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
-    private var palette: Palette { appearance.palette }
+    @Environment(\.gamePalette) private var palette
 
     var body: some View {
         @Bindable var settings = appearance
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    section("Appearance.Styles", columns: 2) {
-                        ForEach(BoardStyle.allCases, id: \.self) { style in
-                            choice(style.title, id: "style-" + style.rawValue, selected: appearance.style == style) {
-                                appearance.style = style
-                            } sample: {
-                                StyleSample(style: style)
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Appearance.Styles".localized).font(.headline)
+                            #if DEBUG
+                            .modifier(ScreenshotReadiness(sheet: true))
+                            #endif
+                        styleGrid
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text("Appearance.Colors".localized).font(.headline)
+                            Spacer(minLength: 4)
+                            if appearance.mode == .automatic && !typeSize.isAccessibilitySize {
+                                Label("Appearance.System".localized, systemImage: palette.scheme == .dark ? "moon.fill" : "sun.max.fill")
+                                    .font(.caption).foregroundStyle(palette.secondary)
+                                    .accessibilityValue(palette.modeTitle)
+                                    .accessibilityIdentifier("system-appearance")
                             }
                         }
-                    }
-                    section("Appearance.Colors", columns: 3) {
-                        ForEach(GameTheme.allCases, id: \.self) { theme in
-                            choice(theme.title, id: "theme-" + theme.rawValue, selected: appearance.theme == theme) {
-                                appearance.theme = theme
-                            } sample: {
-                                colorSample(theme.palette)
+                        Picker("Appearance.Mode".localized, selection: $settings.mode) {
+                            ForEach(AppearanceMode.allCases, id: \.self) { mode in
+                                Text(mode.title).tag(mode)
                             }
                         }
+                        .labelsHidden().pickerStyle(.segmented)
+                        .accessibilityIdentifier("appearance-mode")
+                        colorGrid
                     }
+                    #if os(iOS)
+                    if UIApplication.shared.supportsAlternateIcons {
+                        Toggle(isOn: $settings.matchHomeIcon) {
+                            HStack(spacing: 12) {
+                                BoardIconArt(icon: appearance.homeIcon)
+                                    .scaleEffect(0.375)
+                                    .frame(width: 48, height: 48)
+                                    .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                                    .accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Appearance.Icon.Title".localized).font(.subheadline.weight(.semibold))
+                                    Text("Appearance.Icon.Note".localized).font(.caption)
+                                        .foregroundStyle(palette.secondary)
+                                }
+                                .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .accessibilityLabel("Appearance.Icon.Title".localized)
+                        .accessibilityHint("Appearance.Icon.Note".localized)
+                        .accessibilityIdentifier("match-home-icon")
+                    }
+                    #endif
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Appearance.Arrows".localized).font(.headline)
                         Picker("Appearance.Arrows".localized, selection: $settings.arrowsOnRight) {
@@ -36,10 +125,6 @@ struct AppearanceView: View {
                             Text("Appearance.Right".localized).tag(true)
                         }
                         .labelsHidden().pickerStyle(.segmented)
-                        #if os(macOS)
-                        // AppKit draws white selected text even on a very pale accent.
-                        .tint(palette.scheme == .dark ? nil : palette.accent)
-                        #endif
                         .accessibilityIdentifier("arrow-side")
                     }
                     Button("Appearance.Reset".localized) { appearance.restoreDefaults() }
@@ -49,6 +134,10 @@ struct AppearanceView: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .accessibilityIdentifier("appearance-reset")
                 }
+                #if os(macOS)
+                // AppKit draws white selected text even on a very pale accent.
+                .tint(palette.scheme == .dark ? nil : palette.accent)
+                #endif
                 .padding(16)
                 .frame(maxWidth: 480)
                 .frame(maxWidth: .infinity)
@@ -67,39 +156,70 @@ struct AppearanceView: View {
             }
         }
         .frame(minWidth: 300, idealWidth: 420, minHeight: 300, idealHeight: 540)
+        // Follow the game window even when returning to Auto from a forced scheme.
         .preferredColorScheme(palette.scheme)
-        .tint(palette.accent)
     }
 
-    private func section<Content: View>(_ key: String, columns: Int, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(key.localized).font(.headline)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8),
-                                     count: typeSize.isAccessibilitySize ? 1 : columns), spacing: 8) {
-                content()
+    private var styleGrid: some View {
+        grid(columns: typeSize >= .xxLarge ? 2 : 4) {
+            ForEach(BoardStyle.allCases, id: \.self) { style in
+                choice(style.title, id: "style-" + style.rawValue, selected: appearance.style == style, compact: true) {
+                    appearance.style = style
+                } sample: {
+                    StyleSample(style: style)
+                }
             }
         }
     }
 
-    private func choice<Sample: View>(_ title: String, id: String, selected: Bool,
+    private var colorGrid: some View {
+        grid(columns: 3) {
+            ForEach(GameTheme.allCases, id: \.self) { theme in
+                choice(theme.title, id: "theme-" + theme.rawValue, selected: appearance.theme == theme) {
+                    appearance.theme = theme
+                } sample: {
+                    colorSample(theme.palette(for: palette.scheme))
+                }
+            }
+        }
+    }
+
+    private func grid<Content: View>(columns: Int, @ViewBuilder content: () -> Content) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8),
+                                 count: typeSize.isAccessibilitySize ? 1 : columns), spacing: 8) {
+            content()
+        }
+    }
+
+    private func choice<Sample: View>(_ title: String, id: String, selected: Bool, compact: Bool = false,
                                       action: @escaping () -> Void, @ViewBuilder sample: () -> Sample) -> some View {
         Button(action: action) {
-            VStack(spacing: 7) {
+            VStack(spacing: compact ? 5 : 7) {
                 sample().accessibilityHidden(true)
                 HStack(spacing: 3) {
-                    Text(title).font(.subheadline.weight(.medium))
+                    Text(title).font(compact ? .footnote.weight(.semibold) : .subheadline.weight(.medium))
                         .lineLimit(1).minimumScaleFactor(0.75)
-                    Spacer(minLength: 0)
-                    if selected {
+                    if !compact { Spacer(minLength: 0) }
+                    if selected && !compact {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 15, weight: .semibold)).foregroundStyle(palette.accent)
                     }
                 }
+                .foregroundStyle(compact && selected ? palette.accent : palette.primary)
             }
-            .padding(9)
+            .padding(compact ? 6 : 9)
             .background(palette.panel, in: RoundedRectangle(cornerRadius: 15))
             .overlay {
                 RoundedRectangle(cornerRadius: 15).strokeBorder(selected ? palette.accent : .clear, lineWidth: 2)
+            }
+            .overlay(alignment: .topTrailing) {
+                if selected && compact {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(palette.accent)
+                        .background(palette.background, in: Circle())
+                        .offset(x: 2, y: -2)
+                }
             }
             .contentShape(Rectangle())
         }
@@ -126,21 +246,23 @@ private struct StyleSample: View {
     let style: BoardStyle
 
     var body: some View {
-        let spacing: CGFloat = style == .blueprint ? 0 : 2
-        Grid(horizontalSpacing: spacing, verticalSpacing: spacing) {
-            GridRow {
-                BoardTile(style: style, kind: .floor, cell: 32)
-                    .overlay { Traveller(style: style, cell: 32) }
-                BoardTile(style: style, kind: .wall, cell: 32)
-                BoardTile(style: style, kind: .floor, cell: 32, gem: true)
+        GeometryReader { geo in
+            let cell = min(geo.size.width, geo.size.height) / 2
+            let gap = style.gap(for: cell)
+            Grid(horizontalSpacing: gap, verticalSpacing: gap) {
+                GridRow {
+                    BoardTile(style: style, kind: .floor, cell: cell, occupied: true)
+                        .overlay { Traveller(style: style, cell: cell) }
+                    BoardTile(style: style, kind: .wall, cell: cell)
+                }
+                GridRow {
+                    BoardTile(style: style, kind: .stop, cell: cell, variation: 2)
+                    BoardTile(style: style, kind: .floor, cell: cell, gem: true, variation: 4)
+                }
             }
-            GridRow {
-                BoardTile(style: style, kind: .stop, cell: 32)
-                BoardTile(style: style, kind: .hazard, cell: 32)
-                BoardTile(style: style, kind: .floor, cell: 32, exit: true)
-            }
+            .frame(width: cell * 2 - gap, height: cell * 2 - gap)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: 99, height: 66)
-        .frame(maxWidth: .infinity)
+        .frame(height: 60)
     }
 }

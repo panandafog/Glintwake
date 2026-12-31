@@ -4,7 +4,7 @@ struct BoardView: View {
     @ObservedObject var game: GameStore
     @Environment(Appearance.self) private var appearance
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private var palette: Palette { appearance.palette }
+    @Environment(\.gamePalette) private var palette
     private var style: BoardStyle { appearance.style }
 
     // The generator surrounds the board with walls. Keep all logical coordinates
@@ -24,12 +24,13 @@ struct BoardView: View {
     var body: some View {
         let border = inset
         let side = game.level.size - 2 * border
-        let frame = RoundedRectangle(cornerRadius: style == .blueprint ? 8 : 24)
+        let frame = RoundedRectangle(cornerRadius: style.frameRadius)
         GeometryReader { geometry in
             let cell = geometry.size.width / CGFloat(side)
-            let gap = style == .blueprint ? 0 : min(4, cell * 0.1)
+            let gap = style.gap(for: cell)
             ZStack(alignment: .topLeading) {
                 if style == .orbit { orbitGrid(side: side, cell: cell) }
+                if style == .pond { PondWater(cell: cell) }
                 ForEach(0..<(side * side), id: \.self) { index in
                     let p = Point(x: index % side + border, y: index / side + border)
                     tile(p, cell: cell, border: border)
@@ -39,7 +40,7 @@ struct BoardView: View {
                 if game.trail.count > 1 && !reduceMotion {
                     route(game.trail, cell: cell, border: border)
                         .stroke(palette.accent.opacity(style == .classic ? 0.18 : 0.38),
-                                style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [2, 6]))
+                                style: StrokeStyle(lineWidth: 3, lineCap: style == .arcade ? .square : .round, dash: [2, 6]))
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
@@ -62,7 +63,7 @@ struct BoardView: View {
             })
         }
         .aspectRatio(1, contentMode: .fit)
-        .padding(style == .blueprint ? 6 : 9)
+        .padding(style == .blueprint || style == .arcade || style == .glass ? 6 : 9)
         .background(palette.panel, in: frame)
         .overlay(frame.strokeBorder(palette.accent.opacity(style == .classic ? 0.09 : 0.28), lineWidth: 1))
         .accessibilityIdentifier("board")
@@ -105,7 +106,8 @@ struct BoardView: View {
         let kind = game.level.tile(at: p)
         let gem = game.level.gems.firstIndex(of: p).map { game.position.gems & (1 << $0) == 0 } ?? false
         return BoardTile(style: style, kind: kind, cell: cell, gem: gem, exit: p == game.level.exit,
-                         open: game.position.gems == game.level.allGems, occupied: p == game.position.point)
+                         open: game.position.gems == game.level.allGems, occupied: p == game.position.point,
+                         variation: p.y * game.level.size + p.x)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(cellLabel(p, kind: kind, gem: gem, border: border))
     }

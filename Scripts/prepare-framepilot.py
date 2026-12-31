@@ -7,9 +7,10 @@ import re
 import subprocess
 import sys
 
+from release.scenes import SCENES
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DEST = ROOT / "Build" / "FramePilot"
-SCENES = ["gameplay", "planning", "difficulty", "victory"]
 
 
 def command(*args):

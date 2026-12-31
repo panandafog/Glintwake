@@ -1,8 +1,7 @@
 import SwiftUI
 
 struct AboutView: View {
-    @Environment(Appearance.self) private var appearance
-    private var palette: Palette { appearance.palette }
+    @Environment(\.gamePalette) private var palette
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     }

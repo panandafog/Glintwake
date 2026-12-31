@@ -53,6 +53,11 @@ The play screen does not scroll: the board fits the space remaining after contro
 with a side-by-side arrangement in wide windows. Instructions live in Help.
 The native Mac window starts at 420×640 and can shrink to 340×500 points.
 Settings and help sheets can scroll independently of the play screen.
+After the final slide, the direction pad gives way to the result in the same space.
+A check, a stop arrow and an exclamation mark distinguish a win, an exhausted
+move budget and a trap. With Reduce Motion enabled the panels crossfade and
+the marks are static. Rotating the device, folding an iPhone Duo or restoring
+a finished board does not replay the result animation.
 Help → **About the game** shows the installed version and build number, the author,
 and links to support and the privacy policy. Version details come from the app bundle.
 
@@ -60,16 +65,27 @@ and links to support and the privacy policy. Version details come from the app b
 
 Open the paint palette beside Help to change the board, colors and arrow position.
 Each choice applies immediately and is saved locally, independently of puzzle progress.
-**Restore default appearance** selects Classic, Mint and left-hand arrows.
+**Restore default appearance** selects Classic, Mint, Auto and left-hand arrows.
 
 - Classic shows the full 7×7 board and the used/limit counter.
 - Prism uses faceted gems, Orbit uses round cells, and Blueprint uses a continuous
-  grid with hatched walls. These layouts show remaining moves and put the sound
-  button in the header. They draw an all-wall outer row and column on each side as
-  a frame, leaving more room for the same playable cells. The solver, moves,
-  swipe directions, hint paths and saved board coordinates stay the same.
-- Choose any of the dark Mint, Dusk and Graphite palettes or the light Sand, Ice
-  and Bloom palettes with any board style.
+  grid with hatched walls.
+- Arcade has pixel art and brick walls. In Pond a frog slides over lily pads and
+  collects golden lotus flowers. Glass joins the tiles into stained-glass panels.
+  Keycaps gives the board and controls raised edges and uses recessed vents for walls.
+- All styles except Classic show remaining moves and put the sound button in the
+  header. They use the outer wall as a frame, leaving more room for the same
+  playable cells. The solver, swipes, hint paths and saved coordinates stay the same.
+- Mint, Dusk, Graphite, Sand, Ice and Bloom each have a light and a dark variant.
+  **Day** and **Night** keep the chosen brightness across palette changes.
+  **Auto** follows system appearance, including changes while the game is open.
+  Existing saved palettes keep their original brightness on upgrade.
+- On iPhone and iPad, **Match icon to board** is on by default. Changing the board
+  style or palette updates the Home Screen icon once when Appearance closes.
+  Classic with Mint uses the original icon. Turning off matching also restores
+  that icon and keeps the selected board. iOS controls the Home Screen's dark,
+  tinted and clear appearances independently of the game's Day and Night modes.
+  The system may show its own notice after an icon change.
 
 ## Audio
 
@@ -151,7 +167,9 @@ rejection of obvious routes, exact order penalties, rotation and gem-order invar
 a 40-seed check against concentration at eleven moves,
 profile-specific fallback boards, and completion credit across undo, restart,
 serialization, and puzzle replacement, plus migration of old movement rules.
-UI tests cover a full restart after exhausting the move limit, the strict move limit,
+UI tests cover switching styles mid-route and after victory, stable board dimensions
+for all three outcomes, result buttons in portrait and landscape, a full restart
+after exhausting the move limit, the strict move limit,
 one-time counters, next puzzle, changing difficulty, skipping a puzzle, restoring
 the exact current board, sound and appearance preferences, and Russian portrait/landscape layouts.
 iPhone direction buttons remain 56×56 points; the play screen never scrolls.
@@ -168,6 +186,20 @@ Regenerate the icon with:
 
 ```sh
 xcrun swift Scripts/render-icon.swift Assets/Assets.xcassets/AppIcon.appiconset
+```
+
+The alternative iOS icons are checked in. After changing their artwork, palette
+or style names, regenerate them from the same SwiftUI views as the picker preview.
+The catalog contains 47 sets with standard, transparent dark and grayscale tinted
+images. iOS renders the final Home Screen treatment. An unchanged choice, a
+screenshot fixture or an automated UI test never calls the icon-changing API.
+
+```sh
+mkdir -p Build/Tools &&
+  xcrun swiftc -O -swift-version 6 -parse-as-library -D BOARD_ICON_RENDERER \
+    Sources/Core/Game.swift Sources/App/{Appearance,String+Localization,BoardArtwork,ArcadeArtwork,PondArtwork,BoardFinishes,BoardIcon}.swift \
+    Scripts/render-board-icons.swift -o Build/Tools/render-board-icons &&
+  Build/Tools/render-board-icons Assets/Assets.xcassets/BoardIcons
 ```
 
 CI runs solver/generator tests and unsigned native Release builds on dev pushes

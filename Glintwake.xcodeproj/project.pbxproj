@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		128E74116373E8AEDC1B7D3E /* undo.wav in Resources */ = {isa = PBXBuildFile; fileRef = 7671E045187C308951BBB0D0 /* undo.wav */; };
 		15C18933651C97109CDC78E3 /* failure.wav in Resources */ = {isa = PBXBuildFile; fileRef = EC5A1B65A83B614C759D384B /* failure.wav */; };
+		1BC4DBF86AB0E87FB5B523B7 /* BoardIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2CB459DAB78BE96EA6EE12 /* BoardIcon.swift */; };
 		212001DC962AA9BED674DB72 /* GlintwakeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6321CDEF58811CE8CD35DD26 /* GlintwakeUITests.swift */; };
 		2177408B95DD85D082873941 /* String+Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 753E435EEF9B68A98162891A /* String+Localization.swift */; };
 		27F27AF1DC173D19A2419476 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C3B88014377046578EB0DC /* ContentView.swift */; };
@@ -24,14 +25,18 @@
 		6B499DE18EF6CE558A8F3386 /* PrivacyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 024E756FC8CB72790738D400 /* PrivacyView.swift */; };
 		83EBA7E5D6AB34FA2F756E92 /* StoreScreenshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ABEF643D33AD48E3929AA48 /* StoreScreenshots.swift */; };
 		87B34084DCB4290C4ECE680B /* AppearanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EE71D6BCFF90AE64FF05765 /* AppearanceView.swift */; };
+		8C0703077AA2887ED8430D4F /* PondArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3315B83CA9871E5F8D24050 /* PondArtwork.swift */; };
 		8D5898EC823E587B96C07BA8 /* Attempt.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1264538B6426B6803E1EC90 /* Attempt.swift */; };
 		8DD57BC5BE2F5C0EBA855015 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CD0EFABADB507710F810ABC /* AboutView.swift */; };
 		A808ADFD75FDD0E64DEE1078 /* AudioController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD83C65002BBF544F7D625D7 /* AudioController.swift */; };
 		AECF2E5D459EFCB93BA51A51 /* Appearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 411E777EC80BDD598BB8996F /* Appearance.swift */; };
 		B6774B70E27B60022B938183 /* ScreenshotSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F1EA671855EE804B327FF70 /* ScreenshotSupport.swift */; };
+		C23B2D19624063E037E4FEE5 /* GameMessages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A9887D78AFB57A1DD0C9E4D /* GameMessages.swift */; };
+		CB051345EEDC30EE7254F88F /* ArcadeArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = A342460A7395C07D703313DE /* ArcadeArtwork.swift */; };
 		D23A805DD47944484E8AB6A6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 46C5AF0857B577E7BA29E4C7 /* Assets.xcassets */; };
 		D3EE58B28978394680EBB4A3 /* Difficulty.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFCDBE7058532D9500D33B1C /* Difficulty.swift */; };
 		D73BAB5C62987E9D3D07507D /* ambience.wav in Resources */ = {isa = PBXBuildFile; fileRef = 9E4085B3292E733268CC59E4 /* ambience.wav */; };
+		DC46CB8F1A5F2915829431E7 /* BoardFinishes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 612E9B6A0FCCC882FE8D3785 /* BoardFinishes.swift */; };
 		DD0B79E2332945C03CEE0C6A /* RouteAssessment.swift in Sources */ = {isa = PBXBuildFile; fileRef = D09842062514351F6CF06BC4 /* RouteAssessment.swift */; };
 		E3346BB7BBDA8DF27D8550D2 /* BoardArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD7B41997134826CF0B2F793 /* BoardArtwork.swift */; };
 		FB2AC735F4509AAA7445FFD8 /* Game.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94201AFAF8E56E25B3E80E34 /* Game.swift */; };
@@ -66,14 +71,18 @@
 		46C5AF0857B577E7BA29E4C7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4ABEF643D33AD48E3929AA48 /* StoreScreenshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreScreenshots.swift; sourceTree = "<group>"; };
 		4F1EA671855EE804B327FF70 /* ScreenshotSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotSupport.swift; sourceTree = "<group>"; };
+		612E9B6A0FCCC882FE8D3785 /* BoardFinishes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardFinishes.swift; sourceTree = "<group>"; };
 		6321CDEF58811CE8CD35DD26 /* GlintwakeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlintwakeUITests.swift; sourceTree = "<group>"; };
 		6CE12689517BC75423257164 /* crystal.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = crystal.wav; sourceTree = "<group>"; };
 		753E435EEF9B68A98162891A /* String+Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "String+Localization.swift"; sourceTree = "<group>"; };
 		7671E045187C308951BBB0D0 /* undo.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = undo.wav; sourceTree = "<group>"; };
+		7B2CB459DAB78BE96EA6EE12 /* BoardIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardIcon.swift; sourceTree = "<group>"; };
 		85009BF6C994D32579910E8A /* Levels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Levels.swift; sourceTree = "<group>"; };
 		94201AFAF8E56E25B3E80E34 /* Game.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Game.swift; sourceTree = "<group>"; };
+		9A9887D78AFB57A1DD0C9E4D /* GameMessages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameMessages.swift; sourceTree = "<group>"; };
 		9E4085B3292E733268CC59E4 /* ambience.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = ambience.wav; sourceTree = "<group>"; };
 		9EE71D6BCFF90AE64FF05765 /* AppearanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearanceView.swift; sourceTree = "<group>"; };
+		A342460A7395C07D703313DE /* ArcadeArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArcadeArtwork.swift; sourceTree = "<group>"; };
 		AD83C65002BBF544F7D625D7 /* AudioController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioController.swift; sourceTree = "<group>"; };
 		AFCDBE7058532D9500D33B1C /* Difficulty.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Difficulty.swift; sourceTree = "<group>"; };
 		AFCFB1FE1D2FA882F2CAA807 /* RouteProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteProgress.swift; sourceTree = "<group>"; };
@@ -89,6 +98,7 @@
 		E22DD841C08B3945AED55F2D /* GlintwakeScreenshots.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GlintwakeScreenshots.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		EC5A1B65A83B614C759D384B /* failure.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = failure.wav; sourceTree = "<group>"; };
 		F17E8FAEB35DC9BB2573ACCE /* GlintwakeUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GlintwakeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F3315B83CA9871E5F8D24050 /* PondArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PondArtwork.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -125,12 +135,17 @@
 				2CD0EFABADB507710F810ABC /* AboutView.swift */,
 				411E777EC80BDD598BB8996F /* Appearance.swift */,
 				9EE71D6BCFF90AE64FF05765 /* AppearanceView.swift */,
+				A342460A7395C07D703313DE /* ArcadeArtwork.swift */,
 				AD83C65002BBF544F7D625D7 /* AudioController.swift */,
 				CD7B41997134826CF0B2F793 /* BoardArtwork.swift */,
+				612E9B6A0FCCC882FE8D3785 /* BoardFinishes.swift */,
+				7B2CB459DAB78BE96EA6EE12 /* BoardIcon.swift */,
 				29FB5BCFA966DE4E2C1E7A05 /* BoardView.swift */,
 				B7C3B88014377046578EB0DC /* ContentView.swift */,
+				9A9887D78AFB57A1DD0C9E4D /* GameMessages.swift */,
 				375F08F4D42DCDFD81B9A4E6 /* GameStore.swift */,
 				D6286915C9B39B0D9B32F532 /* GlintwakeApp.swift */,
+				F3315B83CA9871E5F8D24050 /* PondArtwork.swift */,
 				024E756FC8CB72790738D400 /* PrivacyView.swift */,
 				AFCFB1FE1D2FA882F2CAA807 /* RouteProgress.swift */,
 				4F1EA671855EE804B327FF70 /* ScreenshotSupport.swift */,
@@ -334,16 +349,21 @@
 				8DD57BC5BE2F5C0EBA855015 /* AboutView.swift in Sources */,
 				AECF2E5D459EFCB93BA51A51 /* Appearance.swift in Sources */,
 				87B34084DCB4290C4ECE680B /* AppearanceView.swift in Sources */,
+				CB051345EEDC30EE7254F88F /* ArcadeArtwork.swift in Sources */,
 				8D5898EC823E587B96C07BA8 /* Attempt.swift in Sources */,
 				A808ADFD75FDD0E64DEE1078 /* AudioController.swift in Sources */,
 				E3346BB7BBDA8DF27D8550D2 /* BoardArtwork.swift in Sources */,
+				DC46CB8F1A5F2915829431E7 /* BoardFinishes.swift in Sources */,
+				1BC4DBF86AB0E87FB5B523B7 /* BoardIcon.swift in Sources */,
 				4C68BA0AC95F7D907B2AB875 /* BoardView.swift in Sources */,
 				27F27AF1DC173D19A2419476 /* ContentView.swift in Sources */,
 				D3EE58B28978394680EBB4A3 /* Difficulty.swift in Sources */,
 				FB2AC735F4509AAA7445FFD8 /* Game.swift in Sources */,
+				C23B2D19624063E037E4FEE5 /* GameMessages.swift in Sources */,
 				474E8E2E2DA96893149A0D72 /* GameStore.swift in Sources */,
 				47167825E6420CD0EF44FE11 /* GlintwakeApp.swift in Sources */,
 				42B1F9FDE12703648205C3D7 /* Levels.swift in Sources */,
+				8C0703077AA2887ED8430D4F /* PondArtwork.swift in Sources */,
 				6B499DE18EF6CE558A8F3386 /* PrivacyView.swift in Sources */,
 				DD0B79E2332945C03CEE0C6A /* RouteAssessment.swift in Sources */,
 				31A85D5F84F926587FF44A2E /* RouteProgress.swift in Sources */,
@@ -417,9 +437,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				"ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS[sdk=iphone*]" = YES;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Config/Glintwake.macOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphone*]" = YES;
@@ -444,9 +465,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				"ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS[sdk=iphone*]" = YES;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Config/Glintwake.macOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphone*]" = YES;
@@ -524,7 +546,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 3HG9ZBM8AV;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -613,7 +635,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 3HG9ZBM8AV;
 				ENABLE_NS_ASSERTIONS = NO;

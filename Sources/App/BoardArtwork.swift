@@ -9,18 +9,18 @@ struct BoardTile: View {
     var exit = false
     var open = false
     var occupied = false
-    @Environment(Appearance.self) private var appearance
+    var variation = 0
+    @Environment(\.gamePalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private var palette: Palette { appearance.palette }
 
     var body: some View {
         ZStack {
             surface
-            if kind == .stop { stopRing }
+            if kind == .stop { stopRing.offset(y: style == .keycaps ? -cell * 0.04 : 0) }
             if kind == .hazard { hazard }
-            if exit { gate }
+            if exit { gate.offset(y: style == .keycaps ? -cell * 0.04 : 0) }
             if gem {
-                crystal
+                BoardCrystal(style: style, cell: cell)
                     .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
         }
@@ -75,15 +75,31 @@ struct BoardTile: View {
                     }
                 }
                 .overlay { Rectangle().strokeBorder(palette.primary.opacity(0.22), lineWidth: 0.6) }
+        case .arcade:
+            ArcadeSurface(wall: wall)
+        case .pond:
+            PondSurface(wall: wall, variation: variation)
+        case .glass:
+            GlassPane(wall: wall, variation: variation)
+        case .keycaps:
+            KeySurface(wall: wall, cell: cell)
         }
     }
 
-    private var stopRing: some View {
+    @ViewBuilder private var stopRing: some View {
         let large = style != .classic && (exit || gem || occupied)
-        let size = cell * (large ? 0.75 : 0.48)
-        return ZStack {
+        if style == .arcade {
+            let size = cell * (large ? 0.83 : 0.48)
+            ArcadeSprite(sprite: .stop, ink: palette.accent.opacity(occupied ? 0.60 : 1))
+                .frame(width: size, height: size)
+        } else {
+            let size = cell * (large ? 0.75 : 0.48)
             Circle().stroke(palette.accent.opacity(0.80), lineWidth: min(3, cell * 0.045))
                 .frame(width: size, height: size)
+            if style == .pond || style == .glass {
+                Circle().stroke(palette.accent.opacity(0.5), lineWidth: cell * 0.017)
+                    .frame(width: size + cell * 0.09, height: size + cell * 0.09)
+            }
             if !large {
                 Circle().fill(palette.accent.opacity(0.15)).frame(width: cell * 0.28)
             }
@@ -91,14 +107,23 @@ struct BoardTile: View {
     }
 
     @ViewBuilder private var hazard: some View {
-        if style == .blueprint {
+        if style == .arcade {
+            ArcadeSprite(sprite: .skull, ink: palette.coral).frame(width: cell * 0.56, height: cell * 0.56)
+        } else if style == .keycaps {
+            Circle().fill(palette.coral).frame(width: cell * 0.48, height: cell * 0.48)
+                .overlay {
+                    Image(systemName: "exclamationmark")
+                        .font(.system(size: cell * 0.29, weight: .heavy)).foregroundStyle(palette.background)
+                }
+                .offset(y: -cell * 0.04)
+        } else if style == .blueprint {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: cell * 0.43, weight: .semibold)).foregroundStyle(palette.coral)
         } else {
             Image(systemName: style == .orbit ? "sun.max.fill" : "burst.fill")
                 .font(.system(size: cell * (style == .classic ? 0.40 : 0.48), weight: .medium))
                 .foregroundStyle(palette.coral)
-            if style == .prism {
+            if style == .prism || style == .pond || style == .glass {
                 Circle().fill(palette.tile).frame(width: cell * 0.14)
             }
         }
@@ -106,7 +131,18 @@ struct BoardTile: View {
 
     @ViewBuilder private var gate: some View {
         let ink = open ? palette.accent : palette.secondary
-        if style == .classic {
+        if style == .arcade {
+            let badge = occupied && !open
+            let size = cell * (badge ? 0.28 : 0.50)
+            if !occupied || !open {
+                ArcadeSprite(sprite: open ? .exit : .lock, ink: ink)
+                    .frame(width: size, height: size)
+                    .offset(x: badge ? cell * 0.3 : 0, y: badge ? -cell * 0.3 : 0)
+            }
+            if open {
+                Rectangle().strokeBorder(ink, lineWidth: cell * 0.04)
+            }
+        } else if style == .classic {
             Image(systemName: "arrow.down.right.and.arrow.up.left")
                 .font(.system(size: cell * 0.36, weight: .medium)).foregroundStyle(ink)
             RoundedRectangle(cornerRadius: min(7, cell * 0.13))
@@ -135,14 +171,20 @@ struct BoardTile: View {
             }
         }
     }
+}
 
-    @ViewBuilder private var crystal: some View {
+struct BoardCrystal: View {
+    let style: BoardStyle
+    let cell: CGFloat
+    @Environment(\.gamePalette) private var palette
+
+    var body: some View {
         switch style {
         case .classic:
             Image(systemName: "diamond.fill").font(.system(size: cell * 0.31))
                 .foregroundStyle(palette.gold).shadow(color: palette.gold.opacity(0.22), radius: 8)
         case .prism:
-            FacetedCrystal(ink: palette.gold, light: palette.scheme == .light)
+            FacetedCrystal(ink: palette.gold, fill: palette.crystalFill, light: palette.scheme == .light)
                 .frame(width: cell * 0.41, height: cell * 0.49)
                 .shadow(color: palette.gold.opacity(0.26), radius: cell * 0.12)
         case .orbit:
@@ -154,6 +196,22 @@ struct BoardTile: View {
         case .blueprint:
             Image(systemName: "diamond").font(.system(size: cell * 0.41, weight: .bold)).foregroundStyle(palette.gold)
             Image(systemName: "diamond.fill").font(.system(size: cell * 0.19)).foregroundStyle(palette.gold)
+        case .arcade:
+            ArcadeSprite(sprite: .gem, ink: palette.gold).frame(width: cell * 0.47, height: cell * 0.47)
+        case .pond:
+            Lotus().frame(width: cell * 0.64, height: cell * 0.64)
+        case .glass:
+            GlassCrystal().frame(width: cell * 0.40, height: cell * 0.58)
+        case .keycaps:
+            let gem = RoundedRectangle(cornerRadius: cell * 0.07)
+            gem.fill(palette.crystalFill)
+                .overlay {
+                    gem.fill(LinearGradient(colors: [.white.opacity(0.4), .clear], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    gem.strokeBorder(palette.gold, lineWidth: cell * 0.025)
+                }
+                .frame(width: cell * 0.37, height: cell * 0.37)
+                .rotationEffect(.degrees(45))
+                .offset(y: -cell * 0.04)
         }
     }
 }
@@ -162,16 +220,27 @@ struct Traveller: View {
     let style: BoardStyle
     let cell: CGFloat
     var dead = false
-    @Environment(Appearance.self) private var appearance
+    @Environment(\.gamePalette) private var palette
 
     var body: some View {
-        let palette = appearance.palette
         let ink = dead ? palette.coral : palette.accent
-        let diameter = cell * (style == .prism ? 0.58 : 0.53)
+        let diameter = cell * (style == .prism || style == .pond || style == .arcade ? 0.58 : 0.53)
         ZStack {
-            if style == .blueprint {
+            switch style {
+            case .pond:
+                PondFrog(dead: dead)
+            case .arcade where !dead:
+                ArcadeSprite(sprite: .player, ink: ink)
+            case .arcade, .blueprint:
                 RoundedRectangle(cornerRadius: cell * 0.08).fill(ink)
-            } else {
+            case .glass:
+                CutGlass().fill(ink)
+                CutGlass().stroke(palette.tile, lineWidth: cell * 0.02).padding(cell * 0.045)
+            case .keycaps:
+                Circle().fill(ink)
+                    .overlay { Circle().fill(LinearGradient(colors: [.white.opacity(0.4), .clear], startPoint: .top, endPoint: .center)) }
+                    .shadow(color: .black.opacity(0.26), radius: cell * 0.02, y: cell * 0.045)
+            case .classic, .prism, .orbit:
                 Circle().fill(ink)
                     .shadow(color: ink.opacity(0.34), radius: cell * 0.19)
                 if style == .prism {
@@ -182,10 +251,13 @@ struct Traveller: View {
                     Circle().stroke(ink, lineWidth: max(1, cell * 0.019)).padding(-cell * 0.06)
                 }
             }
-            Image(systemName: dead ? "xmark" : "sparkle")
-                .font(.system(size: diameter * 0.53, weight: .bold)).foregroundStyle(palette.background)
+            if style != .pond && (style != .arcade || dead) {
+                Image(systemName: dead ? "xmark" : "sparkle")
+                    .font(.system(size: diameter * 0.53, weight: .bold)).foregroundStyle(palette.background)
+            }
         }
         .frame(width: diameter, height: diameter)
+        .offset(y: style == .keycaps ? -cell * 0.045 : 0)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -205,6 +277,7 @@ private struct Stripes: Shape {
 
 private struct FacetedCrystal: View {
     let ink: Color
+    let fill: Color
     let light: Bool
 
     var body: some View {
@@ -215,7 +288,7 @@ private struct FacetedCrystal: View {
             let a = CGPoint(x: w * 0.31, y: left.y), b = CGPoint(x: w * 0.69, y: left.y)
             var crystal = Path()
             crystal.addLines([top, right, bottom, left, top])
-            context.fill(crystal, with: .color(light ? Color(red: 1, green: 0.71, blue: 0.17) : ink))
+            context.fill(crystal, with: .color(fill))
             for (points, color) in [([top, left, a], Color.white.opacity(0.53)),
                                     ([top, a, b], Color.white.opacity(0.24)),
                                     ([a, b, bottom], Color.white.opacity(0.15)),

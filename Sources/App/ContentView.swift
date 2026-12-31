@@ -4,7 +4,10 @@ struct ContentView: View {
     @ObservedObject var game: GameStore
     @ObservedObject private var audio = AudioController.shared
     @Environment(Appearance.self) private var appearance
-    private var palette: Palette { appearance.palette }
+    @Environment(\.gamePalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var markDrawn = true
+    @State private var showPreparing = false
     private var classic: Bool { appearance.style == .classic }
     @Environment(\.scenePhase) private var scenePhase
     @State private var showAudio = false
@@ -49,18 +52,26 @@ struct ContentView: View {
         }
         .foregroundStyle(palette.primary)
         #if DEBUG
-        .modifier(ScreenshotPresentation(showDifficulty: $showDifficulty))
+        .modifier(ScreenshotPresentation(showDifficulty: $showDifficulty, showAppearance: $showAppearance))
         #endif
         .disabled(game.isGenerating)
-        .overlay {
-            if game.isGenerating {
-                ProgressView("Game.Generating".localized)
-                    .padding(24).background(palette.panel, in: RoundedRectangle(cornerRadius: 20))
-                    .accessibilityIdentifier("generating")
+        .overlay { preparationNotice }
+        .task(id: game.isGenerating) {
+            // A prepared next puzzle is usually available immediately. Avoid a one-frame spinner.
+            guard game.isGenerating else { showPreparing = false; return }
+            try? await Task.sleep(for: .milliseconds(200))
+            if !Task.isCancelled && game.isGenerating { showPreparing = true }
+        }
+        .onChange(of: game.finished && !game.isAnimating, initial: true) { previous, finished in
+            // Only a new finish draws a mark. Restoring a game or resizing the window does not.
+            if !finished {
+                markDrawn = false
+            } else if !previous {
+                withAnimation(reduceMotion ? nil : .linear(duration: 0.60)) { markDrawn = true }
             }
         }
         .sheet(isPresented: $showDifficulty) { difficultyPicker }
-        .sheet(isPresented: $showAppearance) { AppearanceView() }
+        .modifier(AppearanceSheet(isPresented: $showAppearance))
         .sheet(isPresented: $showHelp) { help }
         .sheet(isPresented: $showAudio) { audioSettings }
         .onChange(of: scenePhase, initial: true) { _, phase in audio.setActive(phase == .active) }
@@ -103,6 +114,7 @@ struct ContentView: View {
             headerButton("paintpalette", "Appearance.Title", id: "appearance") {
                 showAppearance = true
             }
+            .accessibilityValue("\(appearance.theme.title), \(palette.modeTitle)")
             headerButton("questionmark", "Help.Title", id: "help") { showHelp = true }
         }
     }
@@ -149,72 +161,123 @@ struct ContentView: View {
         }.frame(height: 24)
     }
 
-    @ViewBuilder private var controls: some View {
-        if classic {
-            classicControls
-        } else {
-            VStack(spacing: 6) {
-                if game.finished && !game.isAnimating {
-                    resultCard
+    private let controlSpacing: CGFloat = 6
+    private let guidanceHeight: CGFloat = 30
+
+    private var messageTransition: AnyTransition {
+        reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 5))
+    }
+
+    private func panelTransition(result: Bool) -> AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        // Dim the outgoing labels before new ones cross them. No delay on game actions.
+        let fade = AnyTransition.opacity.combined(with: .scale(scale: result ? 0.96 : 0.98))
+        let entrance = result ? fade.combined(with: .offset(y: 9)) : fade
+        return .asymmetric(insertion: entrance.animation(.smooth(duration: result ? 0.27 : 0.18).delay(0.06)),
+                           removal: fade.animation(.easeOut(duration: 0.12)))
+    }
+
+    private var preparationNotice: some View {
+        ZStack {
+            if showPreparing {
+                HStack(spacing: 12) {
+                    ProgressView().controlSize(.small).tint(palette.accent)
+                    Text("Game.Generating".localized)
+                        .font(.system(size: 14, weight: .medium)).foregroundStyle(palette.primary)
+                }
+                .padding(18)
+                .background(palette.panel, in: RoundedRectangle(cornerRadius: 18))
+                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(palette.accent.opacity(0.28)))
+                .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("generating")
+                .transition(messageTransition)
+            }
+        }
+        .animation(.easeOut(duration: 0.16), value: showPreparing)
+        .allowsHitTesting(false)
+    }
+
+    private var controls: some View {
+        let padHeight = directionSize * 3 + controlSpacing * 2
+        let panelHeight = classic ? padHeight : padHeight + controlSpacing + guidanceHeight
+        let result = LevelResult(game, classic: classic)
+        return VStack(spacing: 10) {
+            // Only the contents of the fixed slot transition, never the board or the outer layout.
+            ZStack {
+                if let result {
+                    ResultCard(result: result, style: appearance.style, progress: reduceMotion || markDrawn ? 1 : 0,
+                               primaryAction: result.kind == .victory ? game.next : game.restart,
+                               undo: game.undo, restart: requestRestart)
+                        .zIndex(1)
+                        .transition(panelTransition(result: true))
                 } else {
-                    Text(game.message)
-                        .font(.system(size: 12, weight: .medium)).foregroundStyle(palette.gold)
-                        .lineLimit(2).minimumScaleFactor(0.85).multilineTextAlignment(.center)
-                        .frame(height: 30)
-                        .accessibilityHidden(game.message.isEmpty)
-                        .accessibilityIdentifier("guidance")
-                    HStack(spacing: 12) {
-                        if !appearance.arrowsOnRight { directionPad }
-                        actionColumn
-                        if appearance.arrowsOnRight { directionPad }
-                    }
+                    movementPanel.transition(panelTransition(result: false))
                 }
             }
-            .frame(height: directionSize * 3 + 48)
+            .animation(.easeOut(duration: 0.14), value: result != nil)
+            .frame(height: panelHeight)
+            if classic { classicActions }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var movementPanel: some View {
+        VStack(spacing: controlSpacing) {
+            if !classic {
+                ZStack { guidance }
+                    .frame(height: guidanceHeight)
+                    .animation(.easeOut(duration: 0.18), value: game.message)
+            }
+            HStack(spacing: classic ? 14 : 12) {
+                if !appearance.arrowsOnRight { directionPad }
+                if classic { classicGuidance } else { actionColumn }
+                if appearance.arrowsOnRight { directionPad }
+            }
+            .buttonStyle(PlayKeyStyle(isSliding: game.isAnimating, radius: appearance.style.keyRadius))
         }
     }
 
-    private var classicControls: some View {
-        VStack(spacing: 10) {
-            if game.finished && !game.isAnimating {
-                resultCard
-            } else {
-                HStack(alignment: .center, spacing: 14) {
-                    if !appearance.arrowsOnRight { directionPad }
-                    VStack(alignment: .leading, spacing: 8) {
-                        Button { showAudio = true } label: {
-                            Label("Audio.Title".localized, systemImage: soundIcon)
-                                .font(.system(size: 12, weight: .medium))
-                        }.buttonStyle(SoftButton()).accessibilityIdentifier("audio-settings")
-                        if !game.message.isEmpty {
-                            Text(game.message)
-                                .font(.system(size: 11)).foregroundStyle(palette.gold)
-                                .lineLimit(4).minimumScaleFactor(0.8)
-                                .accessibilityIdentifier("guidance")
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: appearance.arrowsOnRight ? .trailing : .leading)
-                    if appearance.arrowsOnRight { directionPad }
-                }
-                .frame(height: directionSize * 3 + 12)
-            }
-            HStack(spacing: 10) {
-                Button { game.undo() } label: {
-                    Label("Button.Undo".localized, systemImage: "arrow.uturn.backward").frame(maxWidth: .infinity)
-                }.disabled(game.actions.isEmpty).opacity(game.actions.isEmpty ? 0.4 : 1).accessibilityIdentifier("undo")
-                Button(action: requestRestart) {
-                    Image(systemName: "arrow.counterclockwise")
-                }.accessibilityLabel("Button.Restart".localized).accessibilityIdentifier("restart")
-                Button { game.showHint() } label: {
-                    Label("Button.Hint".localized, systemImage: "lightbulb").frame(maxWidth: .infinity)
-                }.disabled(game.finished || game.isAnimating).accessibilityIdentifier("hint")
-            }
-            .font(.system(size: 12, weight: .medium))
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
-            .buttonStyle(SoftButton())
+    private var classicGuidance: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { showAudio = true } label: {
+                Label("Audio.Title".localized, systemImage: soundIcon)
+                    .font(.system(size: 12, weight: .medium))
+            }.buttonStyle(SoftButton()).accessibilityIdentifier("audio-settings")
+            guidance
         }
-        .fixedSize(horizontal: false, vertical: true)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.20), value: game.message)
+        .frame(maxWidth: .infinity, alignment: appearance.arrowsOnRight ? .trailing : .leading)
+    }
+
+    @ViewBuilder private var guidance: some View {
+        if !game.message.isEmpty {
+            Text(game.message)
+                .font(.system(size: classic ? 11 : 12, weight: .medium)).foregroundStyle(palette.gold)
+                .lineLimit(classic ? 4 : 2).minimumScaleFactor(0.8)
+                .multilineTextAlignment(classic ? .leading : .center)
+                .accessibilityIdentifier("guidance")
+                .id(game.message)
+                .transition(messageTransition)
+        }
+    }
+
+    private var classicActions: some View {
+        HStack(spacing: 10) {
+            Button { game.undo() } label: {
+                Label("Button.Undo".localized, systemImage: "arrow.uturn.backward").frame(maxWidth: .infinity)
+            }.disabled(game.actions.isEmpty).opacity(game.actions.isEmpty ? 0.4 : 1).accessibilityIdentifier("undo")
+            Button(action: requestRestart) {
+                Image(systemName: "arrow.counterclockwise")
+            }.accessibilityLabel("Button.Restart".localized).accessibilityIdentifier("restart")
+            Button { game.showHint() } label: {
+                Label("Button.Hint".localized, systemImage: "lightbulb").frame(maxWidth: .infinity)
+            }.disabled(game.finished || game.isAnimating).accessibilityIdentifier("hint")
+        }
+        .font(.system(size: 12, weight: .medium))
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+        .buttonStyle(SoftButton())
     }
 
     private func requestRestart() {
@@ -222,7 +285,7 @@ struct ContentView: View {
     }
 
     private var actionColumn: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: controlSpacing) {
             actionButton("Button.Undo", icon: "arrow.uturn.backward", id: "undo", action: game.undo)
                 .disabled(game.actions.isEmpty)
             actionButton("Button.Hint", icon: "lightbulb", id: "hint", action: game.showHint)
@@ -243,11 +306,10 @@ struct ContentView: View {
             .padding(.horizontal, 9)
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: directionSize)
-            .background(palette.panel, in: shape)
-            .overlay { shape.strokeBorder(palette.secondary.opacity(appearance.style == .blueprint ? 0.38 : 0), lineWidth: 1) }
+            .offset(y: appearance.style == .keycaps ? -2 : 0)
+            .background { keyBackground() }
             .contentShape(shape)
         }
-        .buttonStyle(.plain)
         .accessibilityLabel(title.localized)
         .accessibilityIdentifier(id)
     }
@@ -260,11 +322,24 @@ struct ContentView: View {
         #endif
     }
 
+    @ViewBuilder private func keyBackground(suggested: Bool = false) -> some View {
+        let radius = appearance.style.keyRadius
+        if appearance.style == .keycaps {
+            Keycap(color: suggested ? palette.gold : palette.tile, radius: radius, depth: 4)
+        } else {
+            let shape = RoundedRectangle(cornerRadius: radius)
+            shape.fill(suggested ? palette.gold : palette.panel)
+            if appearance.style == .blueprint {
+                shape.strokeBorder(palette.secondary.opacity(0.38))
+            }
+        }
+    }
+
     private var directionPad: some View {
         let grid: [[Direction?]] = [[.northWest, .north, .northEast], [.west, nil, .east], [.southWest, .south, .southEast]]
-        return VStack(spacing: 6) {
+        return VStack(spacing: controlSpacing) {
             ForEach(0..<3) { row in
-                HStack(spacing: 6) {
+                HStack(spacing: controlSpacing) {
                     ForEach(0..<3) { column in
                         if let direction = grid[row][column] {
                             let suggested = game.hint?.direction == direction
@@ -273,17 +348,11 @@ struct ContentView: View {
                                     .font(.system(size: directionSize * 0.4, weight: .medium))
                                     .foregroundStyle(suggested ? palette.background : palette.accent)
                                     .frame(width: directionSize, height: directionSize)
-                                    .background(suggested ? palette.gold : palette.panel,
-                                                in: RoundedRectangle(cornerRadius: appearance.style.keyRadius))
-                                    .overlay {
-                                        if appearance.style == .blueprint {
-                                            RoundedRectangle(cornerRadius: appearance.style.keyRadius)
-                                                .strokeBorder(palette.secondary.opacity(0.38))
-                                        }
-                                    }
+                                    .offset(y: appearance.style == .keycaps ? -2 : 0)
+                                    .background { keyBackground(suggested: suggested) }
                                     .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain).disabled(game.isAnimating)
+                            .disabled(game.isAnimating)
                             .accessibilityLabel(directionName(direction))
                             .accessibilityIdentifier("direction-\(direction.rawValue)")
                         } else {
@@ -294,49 +363,6 @@ struct ContentView: View {
                 }
             }
         }
-    }
-
-    private var resultCard: some View {
-        VStack(spacing: classic ? 12 : 7) {
-            Label(game.won ? "Result.Victory".localized : game.outcome == .exhausted ? "Result.Exhausted".localized : "Result.Defeat".localized, systemImage: game.won ? "checkmark.seal.fill" : "burst.fill")
-                .font(.system(size: 17, weight: .semibold, design: .rounded))
-                .foregroundStyle(game.won ? palette.accent : palette.coral)
-                .accessibilityIdentifier(game.won ? "victory" : game.outcome == .exhausted ? "exhausted" : "defeat")
-            Text(resultDetail)
-                .font(.system(size: 12)).foregroundStyle(palette.secondary).multilineTextAlignment(.center)
-            Button { game.won ? game.next() : game.restart() } label: {
-                Label(game.won ? "Button.NextRoute".localized : "Button.Restart".localized, systemImage: game.won ? "arrow.right" : "arrow.counterclockwise")
-                    .frame(maxWidth: .infinity)
-            }.buttonStyle(SoftButton(highlighted: true)).accessibilityIdentifier("result-action")
-            if !classic {
-                HStack(spacing: 10) {
-                    resultButton("Button.Undo", id: "undo", action: game.undo)
-                    if game.won {
-                        resultButton("Button.Restart", id: "restart", action: requestRestart)
-                    }
-                }
-                .buttonStyle(.plain).font(.system(size: 13, weight: .medium))
-                .foregroundStyle(palette.accent)
-            }
-        }
-        .padding(classic ? 18 : 12).frame(maxWidth: .infinity)
-        .background(palette.panel, in: RoundedRectangle(cornerRadius: 20))
-    }
-
-    private func resultButton(_ key: String, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(key.localized)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
-        }.accessibilityIdentifier(id)
-    }
-
-    private var resultDetail: String {
-        if game.won {
-            if classic { return "Result.Perfect".localized(game.moves) }
-            return "Result.SolvedCount".localized(game.difficulty.titleKey.localized, game.count(game.difficulty))
-        }
-        return game.outcome == .exhausted ? "Result.Budget".localized(game.level.par) : "Result.Undo".localized
     }
 
     private func stat(_ icon: String, _ text: String, color: Color) -> some View {
@@ -466,4 +492,24 @@ struct ContentView: View {
         }.hidden().disabled(showHelp || showDifficulty || showAudio || showAppearance || confirmRestart)
     }
     #endif
+}
+
+/// Keep the slide lock accessible without dimming the entire pad on every move.
+private struct PlayKeyStyle: ButtonStyle {
+    let isSliding: Bool
+    let radius: CGFloat
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.gamePalette) private var palette
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .overlay {
+                if configuration.isPressed {
+                    RoundedRectangle(cornerRadius: radius)
+                        .fill(palette.accent.opacity(0.14))
+                        .allowsHitTesting(false)
+                }
+            }
+            .opacity(isEnabled || isSliding ? 1 : 0.4)
+    }
 }

@@ -4,7 +4,7 @@ struct RouteProgress: View {
     @ObservedObject var game: GameStore
     @Environment(Appearance.self) private var appearance
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private var palette: Palette { appearance.palette }
+    @Environment(\.gamePalette) private var palette
     private var remaining: Int { max(0, game.level.par - game.moves) }
 
     var body: some View {
@@ -43,6 +43,18 @@ struct RouteProgress: View {
         return remaining <= 2 ? palette.gold : palette.accent
     }
 
+    @ViewBuilder private func token(collected: Bool) -> some View {
+        switch appearance.style {
+        case .arcade, .pond, .glass, .keycaps:
+            BoardCrystal(style: appearance.style, cell: 26)
+                .frame(width: 16, height: 16)
+                .saturation(collected ? 1 : 0)
+                .opacity(collected ? 1 : 0.42)
+        default:
+            Image(systemName: collected ? "diamond.fill" : "diamond")
+        }
+    }
+
     @ViewBuilder private var crystalStatus: some View {
         let total = game.level.gems.count
         let count = game.position.collected
@@ -55,10 +67,10 @@ struct RouteProgress: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 3) {
                         ForEach(0..<total, id: \.self) { i in
-                            Image(systemName: i < count ? "diamond.fill" : "diamond")
+                            token(collected: i < count)
                         }
                     }.fixedSize()
-                    Image(systemName: "diamond.fill")
+                    token(collected: true)
                 }
                 .font(.system(size: 11, weight: .medium))
                 Text("\(count)/\(total)").font(.system(size: 14, weight: .semibold, design: .monospaced))

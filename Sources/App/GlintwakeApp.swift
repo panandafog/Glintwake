@@ -7,9 +7,8 @@ struct GlintwakeApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(game: game)
+                .modifier(GameColors())
                 .environment(appearance)
-                .preferredColorScheme(appearance.palette.scheme)
-                .tint(appearance.palette.accent)
                 #if os(macOS)
                 .frame(minWidth: 340, minHeight: 500)
                 #endif
@@ -23,11 +22,10 @@ struct GlintwakeApp: App {
 }
 
 struct SoftButton: ButtonStyle {
-    @Environment(Appearance.self) private var appearance
+    @Environment(\.gamePalette) private var palette
     var highlighted = false
 
     func makeBody(configuration: Configuration) -> some View {
-        let palette = appearance.palette
         configuration.label
             .foregroundStyle(highlighted ? palette.background : palette.primary)
             .padding(.horizontal, 15).padding(.vertical, 13)
