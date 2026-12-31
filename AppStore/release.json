@@ -29,6 +29,34 @@
     "violenceRealistic": "NONE",
     "violenceRealisticProlongedGraphicOrSadistic": "NONE"
   },
+  "screenshotMigration": {
+    "fromVersion": "0.1.0",
+    "toVersion": "0.2.0",
+    "sourceTag": "v0.1.0",
+    "displayType": "APP_IPHONE_DUO",
+    "checksums": {
+      "en-US": {
+        "aa2b187990dbd410142fb5e7f2841e01": 562932,
+        "fd8fd0ea8d3b3809746aaff19b054766": 606414,
+        "32306af4cbb6a5ffdcc7f476eb14fbaf": 340968,
+        "830155452540853145ea12aa6d214a04": 515489,
+        "4aafb3764cdd5f23199fe6f67ba48add": 602770,
+        "9ac817b22a43a6a39d1cecb869f8164b": 624733,
+        "5583b6c04fcb06967658798537a59d32": 273535,
+        "e57eefec91008ebf535b60e676ce5f61": 490565
+      },
+      "ru": {
+        "97e54ef2c9268ca8d08ad0e198d6a649": 567251,
+        "b6340b8e076c6c2445cd53d5f0fd7ca4": 613283,
+        "a8fa095b3f5b783610ec1134f4795240": 349168,
+        "724a6779c56974a5e91fe77a0aeceecd": 526951,
+        "f41d6bb11461f0a75ee357978bd21768": 607902,
+        "dccafcfcc43d1ee0ba28e32d0e14414d": 632285,
+        "01dc3aabd5f8346219e67f3e44b523a4": 278837,
+        "c1b48f7f5affdff9a24a573d28e4d4a4": 501080
+      }
+    }
+  },
   "screenshotGroups": [
     {"platform": "IOS", "folder": "iPhone", "displayType": "APP_IPHONE_67", "size": [1320, 2868]},
     {"platform": "IOS", "folder": "iPad", "displayType": "APP_IPAD_PRO_3GEN_129", "size": [2064, 2752]},

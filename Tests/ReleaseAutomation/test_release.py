@@ -575,6 +575,72 @@ class StateTests(unittest.TestCase):
             screenshots(self.store, locales["en-US"], self.config["screenshotGroups"][0], screenshot_files(self.config["screenshotGroups"][0], "en-US"))
         self.assertFalse(any(m == "DELETE" for m, _ in self.api.calls))
 
+    def test_completed_asset_can_temporarily_have_a_null_checksum(self):
+        version = self.store.ensure_version()
+        locales = self.store.metadata(version, self.locales, self.copyright)
+        group = self.config["screenshotGroups"][0]
+        files = screenshot_files(group, "en-US")
+        original = self.api.get
+        delayed = set()
+        def delayed_checksum(path):
+            image = original(path)
+            if "/appScreenshots/" in path and path not in delayed:
+                delayed.add(path)
+                image["attributes"]["sourceFileChecksum"] = None
+            return image
+        with patch("Scripts.release.asc.upload_asset_operations") as upload, \
+                patch.object(self.api, "get", side_effect=delayed_checksum):
+            screenshots(self.store, locales["en-US"], group, files)
+        self.assertEqual(len(delayed), len(files))
+        self.assertEqual(upload.call_count, len(files))
+        self.assertEqual(self.time, 5 * len(files))
+
+    def duo_draft_copies(self):
+        version = self.store.ensure_version()
+        current = self.store.metadata(version, self.locales, self.copyright)["en-US"]
+        group = next(g for g in self.config["screenshotGroups"] if g["displayType"] == "APP_IPHONE_DUO")
+        plan = self.config["screenshotMigration"]
+        plan["toVersion"] = self.ident["version"]
+        self.api.add(resource("appStoreVersions", "live", {
+            "versionString": plan["fromVersion"], "platform": "IOS", "appVersionState": "READY_FOR_DISTRIBUTION"
+        }, {"app": ("apps", "app")}))
+        prior = self.api.create("appStoreVersionLocalizations", {"locale": "en-US"},
+                                {"appStoreVersion": ("appStoreVersions", "live")})
+        ids = []
+        for loc in (prior, current):
+            aset = self.api.create("appScreenshotSets", {"screenshotDisplayType": group["displayType"]},
+                                   {"appStoreVersionLocalization": ("appStoreVersionLocalizations", loc["id"])})
+            copied = []
+            for index, (digest, size) in enumerate(plan["checksums"]["en-US"].items()):
+                asset = self.api.create("appScreenshots", {"fileName": f"manual-{index}.png", "fileSize": size},
+                                        {"appScreenshotSet": ("appScreenshotSets", aset["id"])})
+                self.api.update(asset, {"uploaded": True, "sourceFileChecksum": digest})
+                copied.append(asset["id"])
+            ids.append(copied)
+        self.api.calls.clear()
+        return current, group, screenshot_files(group, "en-US"), *ids
+
+    def test_only_archived_and_published_duo_copies_are_migrated(self):
+        loc, group, files, live, draft = self.duo_draft_copies()
+        with patch("Scripts.release.asc.upload_asset_operations") as upload:
+            screenshots(self.store, loc, group, files)
+            screenshots(self.store, loc, group, files)
+        self.assertEqual(upload.call_count, 10)
+        removed = [path for method, path in self.api.calls if method == "DELETE"]
+        self.assertEqual(removed, ["/v1/appScreenshots/" + key for key in draft])
+        self.assertTrue(all(("appScreenshots", key) in self.api.records for key in live))
+
+    def test_mixed_or_unverified_duo_set_stops_before_deleting_anything(self):
+        loc, group, files, live, draft = self.duo_draft_copies()
+        for key, fields in [(draft[1], {"sourceFileChecksum": None}), (draft[1], {"fileSize": 7}),
+                            (live[1], {"sourceFileChecksum": "0"*32}),
+                            (live[1], {"assetDeliveryState": {"state": "FAILED"}})]:
+            with self.subTest(key=key, fields=fields), \
+                    patch.dict(self.api.records["appScreenshots", key]["attributes"], fields):
+                with self.assertRaises(NeedsAction):
+                    screenshots(self.store, loc, group, files)
+        self.assertFalse(any(method != "GET" for method, _ in self.api.calls))
+
     def test_failed_managed_asset_is_replaced_and_deleted_only_once(self):
         version = self.store.ensure_version()
         locales = self.store.metadata(version, self.locales, self.copyright)

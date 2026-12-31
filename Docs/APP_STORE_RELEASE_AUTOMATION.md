@@ -154,8 +154,13 @@ remain visible even when Python API initialization never completed.
 
 The Summary contains outcome, reason, failed step, exact next action and links.
 Screenshot progress identifies language, device and file without signed upload URLs.
-Only fully matched automation filename conventions grant deletion ownership;
-identical manually uploaded PNGs may be reused, unrelated owner files are preserved.
+The uploader reuses identical PNGs and replaces its own files by their complete
+automation names. For the 0.1.0 → 0.2.0 Duo migration, manually uploaded images
+can also be replaced in the editable draft when the same locale and display
+contain a separate live copy with the exact source checksum and byte count from
+the `v0.1.0` PNGs. The allowlist in `AppStore/release.json` expires with that
+target version. Any unknown file blocks changes to that set. A COMPLETE image
+with a missing checksum is polled until Apple provides it or the stage times out.
 
 ## Assets and App Store owner decisions
 
