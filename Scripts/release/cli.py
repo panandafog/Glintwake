@@ -10,7 +10,8 @@ import urllib.error
 import urllib.request
 
 from . import signing
-from .asc import ApiError, Client, Store, EDITABLE, payload, relationship, sanitized, screenshots, state
+from .asc import (ApiError, Client, Store, EDITABLE, payload, relationship, sanitized,
+                  screenshot_checksum, screenshot_state, screenshots, state)
 from .metadata import NeedsAction, ReleaseError, Waiting, ROOT, asc_locale, identity, metadata, screenshot_files
 from .diagnostics import annotation
 from .reporting import render, emit
@@ -74,8 +75,8 @@ def verify_remote(store, version, build, localizations):
                 raise NeedsAction("Required screenshot set is missing or ambiguous. Rerun metadata.")
             assets = store.api.list(f"/v1/appScreenshotSets/{matches[0]['id']}/appScreenshots", {"limit": 200})
             expected_checksums = [hashlib.md5(f.read_bytes()).hexdigest() for f in screenshot_files(group, locale)]
-            if [a["attributes"].get("sourceFileChecksum", "").lower() for a in assets] != expected_checksums or any(
-                    a["attributes"].get("assetDeliveryState", {}).get("state") != "COMPLETE" for a in assets):
+            if [screenshot_checksum(a) for a in assets] != expected_checksums or any(
+                    screenshot_state(a) != "COMPLETE" for a in assets):
                 raise NeedsAction("Screenshots differ, are out of order, or are not fully processed. Rerun metadata.")
     # App Information may be shared by platforms; never mutate it here.
     info, _ = store.editable_info()

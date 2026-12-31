@@ -565,12 +565,61 @@ def managed_screenshot(asset):
     # Friendly app-prefixed filenames may belong to the owner. Only our complete
     # theme/scene/content-hash convention is an automation ownership marker.
     return bool(re.fullmatch(r"glintwake-[a-z0-9-]+-[0-9a-f]{16}\.png",
-                             asset.get("attributes", {}).get("fileName", "")))
+                             asset.get("attributes", {}).get("fileName") or ""))
+
+
+def screenshot_checksum(asset):
+    # App Store Connect can briefly return COMPLETE with a null checksum.
+    return (asset["attributes"].get("sourceFileChecksum") or "").lower()
+
+
+def screenshot_state(asset):
+    return (asset["attributes"].get("assetDeliveryState") or {}).get("state")
+
+
+def inherited_screenshots(store, version, localization, group, candidates):
+    """Only replace verified copies of the previous release in an editable draft."""
+    plan = store.config.get("screenshotMigration", {})
+    locale = localization["attributes"]["locale"]
+    expected = plan.get("checksums", {}).get(locale, {})
+    if (not candidates or not expected or not version or state(version) not in EDITABLE
+            or store.identity["version"] != plan.get("toVersion")
+            or store.identity["platform"] != group["platform"]
+            or group["displayType"] != plan.get("displayType")):
+        return set()
+    previous = [v for v in store.versions()
+                if v["attributes"]["versionString"] == plan["fromVersion"]
+                and state(v) in {"READY_FOR_DISTRIBUTION", "READY_FOR_SALE"}]
+    if len(previous) != 1 or previous[0]["id"] == version["id"]:
+        return set()
+    def locale_ids(v):
+        return [r["id"] for r in store.api.list(
+            f"/v1/appStoreVersions/{v['id']}/appStoreVersionLocalizations", {"limit": 200})
+            if r["attributes"]["locale"] == locale]
+    source = locale_ids(previous[0])
+    if (locale_ids(version) != [localization["id"]] or len(source) != 1
+            or source[0] == localization["id"]):
+        return set()
+    sets = store.api.list(f"/v1/appStoreVersionLocalizations/{source[0]}/appScreenshotSets", {"limit": 200})
+    matching = [s for s in sets if s["attributes"]["screenshotDisplayType"] == group["displayType"]]
+    if len(matching) != 1:
+        return set()
+    live = store.api.list(f"/v1/appScreenshotSets/{matching[0]['id']}/appScreenshots", {"limit": 200})
+    def known(a):
+        digest = screenshot_checksum(a)
+        return (screenshot_state(a) == "COMPLETE" and digest in expected
+                and a["attributes"].get("fileSize") == expected[digest])
+    published = {screenshot_checksum(a) for a in live if known(a)}
+    live_ids = {a["id"] for a in live}
+    print(f"Previous {group['displayType']} / {locale}: {len(live)} live, "
+          f"{len(published)} verified against {plan['sourceTag']}", flush=True)
+    return {a["id"] for a in candidates if a["id"] not in live_ids and known(a)
+            and screenshot_checksum(a) in published}
 
 
 def screenshots(store, localization, group, files):
     api = store.api
-    store.guard()
+    version = store.guard()
     sets = api.list(f"/v1/appStoreVersionLocalizations/{localization['id']}/appScreenshotSets", {"limit": 200})
     matches = [s for s in sets if s["attributes"]["screenshotDisplayType"] == group["displayType"]]
     if len(matches) > 1:
@@ -579,28 +628,39 @@ def screenshots(store, localization, group, files):
                                                 {"appStoreVersionLocalization": ("appStoreVersionLocalizations", localization["id"])})
     existing = api.list(f"/v1/appScreenshotSets/{aset['id']}/appScreenshots", {"limit": 200})
     expected_checksums = {hashlib.md5(f.read_bytes()).hexdigest() for f in files}
-    foreign = [a for a in existing if not managed_screenshot(a)
-               and a["attributes"].get("sourceFileChecksum", "").lower() not in expected_checksums]
+    candidates = [a for a in existing if not managed_screenshot(a)
+                  and screenshot_checksum(a) not in expected_checksums]
+    inherited = inherited_screenshots(store, version, localization, group, candidates)
+    foreign = [a for a in candidates if a["id"] not in inherited]
     if foreign:
+        for asset in foreign:
+            checksum = screenshot_checksum(asset)
+            safe_digest = checksum if re.fullmatch(r"[a-f0-9]{32}", checksum) else "unavailable"
+            print(f"Preserved {group['displayType']} / {localization['attributes']['locale']} "
+                  f"size={asset['attributes'].get('fileSize')} checksum={safe_digest} "
+                  f"state={screenshot_state(asset)}", flush=True)
         raise NeedsAction("Screenshot set contains unrelated unmanaged images. Existing images were preserved; review this set in ASC.")
+    if inherited:
+        print(f"Replacing {len(inherited)} verified draft copies of previous release images.", flush=True)
     # Adopt identical manually uploaded PNGs without deleting or renaming them.
     # This is important for an existing app, unlike the initial game release.
     wanted_names = {"glintwake-" + f.stem + "-" + hashlib.sha256(f.read_bytes()).hexdigest()[:16] + ".png" for f in files}
     # Apple permits at most ten reservations per set. Prune only our obsolete
     # managed assets before replacements when otherwise capacity would be exceeded.
     desired_hashes = expected_checksums
-    missing = sum(not any(a["attributes"].get("sourceFileChecksum", "").lower() == hashlib.md5(f.read_bytes()).hexdigest()
+    missing = sum(not any(screenshot_checksum(a) == hashlib.md5(f.read_bytes()).hexdigest()
                           or a["attributes"].get("fileName") == "glintwake-" + f.stem + "-" + hashlib.sha256(f.read_bytes()).hexdigest()[:16] + ".png"
                           for a in existing) for f in files)
     if len(existing) + missing > 10:
-        obsolete = [a for a in existing if managed_screenshot(a)
+        obsolete = [a for a in existing if (managed_screenshot(a) or a["id"] in inherited)
                     and a["attributes"].get("fileName") not in wanted_names
-                    and a["attributes"].get("sourceFileChecksum", "").lower() not in desired_hashes]
+                    and screenshot_checksum(a) not in desired_hashes]
+        if len(existing) + missing - len(obsolete) > 10:
+            raise NeedsAction("Unmanaged/duplicate screenshots occupy the ten-image limit; review them in ASC. They were not deleted.")
+        store.guard()
         for old in obsolete:
             api.request("DELETE", "/v1/appScreenshots/" + old["id"])
             existing.remove(old)
-        if len(existing) + missing > 10:
-            raise NeedsAction("Unmanaged/duplicate screenshots occupy the ten-image limit; review them in ASC. They were not deleted.")
     desired = []
     discarded = set()
     for index, file in enumerate(files, 1):
@@ -612,19 +672,19 @@ def screenshots(store, localization, group, files):
         name = "glintwake-" + file.stem + "-" + hashlib.sha256(data).hexdigest()[:16] + ".png"
         matches = [a for a in existing if a["attributes"].get("fileName") == name]
         if not matches:
-            matches = [a for a in existing if a["attributes"].get("sourceFileChecksum", "").lower() == checksum
-                       and a["attributes"].get("assetDeliveryState", {}).get("state") == "COMPLETE"]
+            matches = [a for a in existing if screenshot_checksum(a) == checksum
+                       and screenshot_state(a) == "COMPLETE"]
         if len(matches) > 1:
             raise NeedsAction("Duplicate managed screenshot reservations. Remove the duplicates in ASC first.")
         asset = matches[0] if matches else None
-        if asset and asset["attributes"].get("assetDeliveryState", {}).get("state") == "FAILED":
+        if asset and screenshot_state(asset) == "FAILED":
             api.request("DELETE", "/v1/appScreenshots/" + asset["id"])
             discarded.add(asset["id"])
             asset = None
         if not asset:
             asset = api.create("appScreenshots", {"fileName": name, "fileSize": len(data)}, {"appScreenshotSet": ("appScreenshotSets", aset["id"])})
-        delivery = asset["attributes"].get("assetDeliveryState", {}).get("state")
-        if delivery == "COMPLETE" and asset["attributes"].get("sourceFileChecksum", "").lower() != checksum:
+        delivery = screenshot_state(asset)
+        if delivery == "COMPLETE" and screenshot_checksum(asset) not in {"", checksum}:
             raise ReleaseError("Completed screenshot checksum does not match local source.")
         if delivery not in {"COMPLETE", "UPLOAD_COMPLETE"}:
             print(progress + " — uploading", flush=True)
@@ -637,12 +697,12 @@ def screenshots(store, localization, group, files):
         deadline = store.clock() + store.config["assetTimeoutSeconds"]
         while True:
             fresh = api.get("/v1/appScreenshots/" + asset["id"])
-            delivery = fresh["attributes"].get("assetDeliveryState", {})
-            if delivery.get("state") == "COMPLETE":
-                if fresh["attributes"].get("sourceFileChecksum", "").lower() != checksum:
+            delivery = screenshot_state(fresh)
+            if delivery == "COMPLETE" and screenshot_checksum(fresh):
+                if screenshot_checksum(fresh) != checksum:
                     raise ReleaseError("Screenshot checksum changed during processing.")
                 break
-            if delivery.get("state") == "FAILED":
+            if delivery == "FAILED":
                 raise NeedsAction("Apple screenshot processing failed. Rerun metadata to recreate only the failed managed reservation.")
             if store.clock() >= deadline:
                 raise Waiting("Apple screenshot processing is unfinished. Rerun metadata; uploaded assets will be reused.")
@@ -653,7 +713,7 @@ def screenshots(store, localization, group, files):
     store.guard()
     for old in existing:
         if (old["id"] not in desired and old["id"] not in discarded
-                and managed_screenshot(old)):
+                and (managed_screenshot(old) or old["id"] in inherited)):
             api.request("DELETE", "/v1/appScreenshots/" + old["id"])
     api.request("PATCH", f"/v1/appScreenshotSets/{aset['id']}/relationships/appScreenshots",
                 {"data": [{"type": "appScreenshots", "id": id} for id in desired]})
