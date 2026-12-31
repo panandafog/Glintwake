@@ -1,6 +1,37 @@
 /* Glintwake interface and accessibility strings. */
 
 "App.Name" = "Glintwake";
+"Appearance.Title" = "Оформление";
+"Appearance.Styles" = "Стиль поля";
+"Appearance.Style.classic" = "Классика";
+"Appearance.Style.prism" = "Призма";
+"Appearance.Style.orbit" = "Орбита";
+"Appearance.Style.blueprint" = "Чертёж";
+"Appearance.Style.arcade" = "Аркада";
+"Appearance.Style.pond" = "Пруд";
+"Appearance.Style.glass" = "Витраж";
+"Appearance.Style.keycaps" = "Клавиши";
+"Appearance.Colors" = "Цветовая схема";
+"Appearance.Icon.Title" = "Иконка в стиле поля";
+"Appearance.Icon.Note" = "Меняется при закрытии. Тонировку и прозрачность задаёт iOS.";
+"Appearance.Icon.Error" = "Не удалось изменить иконку";
+"Appearance.Icon.Saved" = "Оформление игры сохранено. На экране «Домой» осталась прежняя иконка.";
+"Appearance.Icon.Retry" = "Повторить";
+"Appearance.Mode" = "Режим оформления";
+"Appearance.Mode.automatic" = "Авто";
+"Appearance.Mode.day" = "День";
+"Appearance.Mode.night" = "Ночь";
+"Appearance.System" = "Как в системе";
+"Appearance.Theme.mint" = "Мята";
+"Appearance.Theme.twilight" = "Сумерки";
+"Appearance.Theme.graphite" = "Графит";
+"Appearance.Theme.sand" = "Песок";
+"Appearance.Theme.ice" = "Лёд";
+"Appearance.Theme.bloom" = "Сакура";
+"Appearance.Arrows" = "Расположение стрелок";
+"Appearance.Left" = "Слева";
+"Appearance.Right" = "Справа";
+"Appearance.Reset" = "Вернуть исходное оформление";
 "About.Title" = "Об игре";
 "About.Description" = "Головоломка о скольжении, кристаллах и поиске идеального маршрута.";
 "About.Version" = "Версия %@ (сборка %@)";
@@ -15,6 +46,7 @@
 "Cell.Coordinates" = "Ряд %d, столбец %d";
 "Cell.Crystal" = "кристалл";
 "Cell.Exit" = "выход";
+"Cell.ExitOpen" = "Выход открыт";
 "Cell.Hazard" = "ловушка";
 "Cell.Stop" = "кольцо остановки";
 "Cell.Traveller" = "игрок";
@@ -39,11 +71,17 @@
 "Hint.Direction" = "Попробуй подсвеченное направление.";
 "Hint.NoRoute" = "Отсюда пути нет. Отмени ход или начни заново.";
 "Restart.Confirm" = "Начать маршрут заново?";
-"Result.Defeat" = "Попался в ловушку.";
+"Result.Defeat" = "Ловушка";
 "Result.Undo" = "Отмени ход и выбери другое направление.";
-"Result.Victory" = "Отличное приземление.";
+"Result.Victory" = "Уровень пройден";
 "Game.Limit" = "Лимит ходов: %d";
-"Result.Exhausted" = "Ходы закончились.";
+"Game.LastMove" = "Последний ход";
+"Game.FewMoves" = "Ещё %d хода";
+"Game.ManyMoves" = "Ещё %d ходов";
+"Game.MovesUsed" = "Ходы %d/%d";
+"Game.Crystals" = "Собрано кристаллов: %d из %d";
+"Result.SolvedCount" = "%@ · Пройдено полей: %d";
+"Result.Exhausted" = "Ходы закончились";
 "Result.Budget" = "Лимит ходов: %d. Отмени ход или начни заново.";
 "Result.Perfect" = "Точный маршрут · ходов: %d";
 "Hint.OverBudget" = "Этот путь длиннее лимита. Отмени ход.";
@@ -67,7 +105,7 @@
 
 "Privacy.Title" = "Конфиденциальность и поддержка";
 "Privacy.Summary" = "Glintwake не собирает и не передаёт игровые данные. В игре нет аккаунтов, рекламы, аналитики и отслеживания. Поля создаются на устройстве.";
-"Privacy.Local" = "Текущее поле, ходы, счётчики побед и настройки звука сохраняются локально. Приложение не синхронизирует их между устройствами. Системные резервные копии могут включать данные игры.";
+"Privacy.Local" = "Текущее поле, ходы, счётчики побед, настройки звука и оформления сохраняются локально. Приложение не синхронизирует их между устройствами. Системные резервные копии могут включать данные игры.";
 "Privacy.Support" = "Внешние ссылки открываются в браузере. При обращении по почте разработчик получает информацию, которую вы сами отправляете.";
 "Privacy.FullPolicy" = "Полная политика конфиденциальности";
 "Privacy.SupportPage" = "Помощь и контакты";

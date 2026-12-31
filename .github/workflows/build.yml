@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  DEVELOPER_DIR: ${{ format('{0}/Contents/Developer', vars.RELEASE_XCODE_APP || '/Applications/Xcode_27.2.app') }}
+
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
@@ -16,7 +19,7 @@ concurrency:
 jobs:
   core:
     name: Solver and generator tests
-    runs-on: macos-26
+    runs-on: ${{ vars.RELEASE_MACOS_RUNNER || 'xcode-27' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
@@ -25,7 +28,7 @@ jobs:
       - run: swift test -c release
   build:
     name: Release build (${{ matrix.platform }})
-    runs-on: macos-26
+    runs-on: ${{ vars.RELEASE_MACOS_RUNNER || 'xcode-27' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -39,6 +42,8 @@ jobs:
           persist-credentials: false
       - name: Verify generated project
         run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
           sh Scripts/xcodegen.sh generate
           git diff --exit-code -- Glintwake.xcodeproj
       - name: Compile and verify Release bundle without signing

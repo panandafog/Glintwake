@@ -67,7 +67,7 @@ def verify_remote(store, version, build, localizations):
             raise NeedsAction("App Store localized version metadata differs from the repository. Rerun metadata while the version is editable.")
         sets = store.api.list(f"/v1/appStoreVersionLocalizations/{current['id']}/appScreenshotSets", {"limit": 200})
         for group in store.config["screenshotGroups"]:
-            if group["platform"] != store.identity["platform"] or not group["displayType"]:
+            if group["platform"] != store.identity["platform"]:
                 continue
             matches = [s for s in sets if s["attributes"]["screenshotDisplayType"] == group["displayType"]]
             if len(matches) != 1:
@@ -113,6 +113,7 @@ def status(store, localizations):
         raise NeedsAction("Apple has not confirmed one ready draft containing this exact version.")
     store.report.update(draftState="READY_FOR_REVIEW", draftId=matching[0]["id"], selectedBuild=build["id"],
                         verification="READY_FOR_REVIEW (confirmed by Apple; not submitted)")
+    return version, matching[0]
 
 
 def uploaded(store):
@@ -173,8 +174,6 @@ def main(argv=None):
         if args.stage == "init":
             signing.preflight([args.platform], os.environ.get("RELEASE_MODE", "status"), os.environ.get("ARTIFACT_RUN_ID", ""))
             report["warnings"] = []
-            if args.platform == "ios" and not upload_pipeline:
-                report["warnings"].append("Duo PNGs validated but excluded: official OpenAPI 4.6 has no Duo screenshot display types.")
             for group in ([] if upload_pipeline else config["screenshotGroups"]):
                 if group["platform"] == ident["platform"]:
                     for locale in localizations:
@@ -234,10 +233,10 @@ def main(argv=None):
                 report["screenshots"] = "RUNNING"
                 save(report_path, report)
                 for group in config["screenshotGroups"]:
-                    if group["platform"] == ident["platform"] and group["displayType"]:
+                    if group["platform"] == ident["platform"]:
                         for locale, resource in locales.items():
                             screenshots(store, resource, group, screenshot_files(group, locale))
-                report["screenshots"] = "SUCCEEDED (documented API slots; Duo excluded)" if args.platform == "ios" else "SUCCEEDED"
+                report["screenshots"] = "SUCCEEDED (including both Duo displays)" if args.platform == "ios" else "SUCCEEDED"
             elif args.stage == "review":
                 version = store.ensure_version()
                 build = store.wait_build()

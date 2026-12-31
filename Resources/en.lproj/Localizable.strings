@@ -1,6 +1,37 @@
 /* Glintwake interface and accessibility strings. */
 
 "App.Name" = "Glintwake";
+"Appearance.Title" = "Appearance";
+"Appearance.Styles" = "Board style";
+"Appearance.Style.classic" = "Classic";
+"Appearance.Style.prism" = "Prism";
+"Appearance.Style.orbit" = "Orbit";
+"Appearance.Style.blueprint" = "Blueprint";
+"Appearance.Style.arcade" = "Arcade";
+"Appearance.Style.pond" = "Pond";
+"Appearance.Style.glass" = "Glass";
+"Appearance.Style.keycaps" = "Keycaps";
+"Appearance.Colors" = "Color palette";
+"Appearance.Icon.Title" = "Match icon to board";
+"Appearance.Icon.Note" = "Updates when you close this sheet. iOS controls tint and transparency.";
+"Appearance.Icon.Error" = "Couldn’t change the app icon";
+"Appearance.Icon.Saved" = "Your game appearance is saved. The Home Screen still shows the previous icon.";
+"Appearance.Icon.Retry" = "Try again";
+"Appearance.Mode" = "Color mode";
+"Appearance.Mode.automatic" = "Auto";
+"Appearance.Mode.day" = "Day";
+"Appearance.Mode.night" = "Night";
+"Appearance.System" = "System setting";
+"Appearance.Theme.mint" = "Mint";
+"Appearance.Theme.twilight" = "Dusk";
+"Appearance.Theme.graphite" = "Graphite";
+"Appearance.Theme.sand" = "Sand";
+"Appearance.Theme.ice" = "Ice";
+"Appearance.Theme.bloom" = "Bloom";
+"Appearance.Arrows" = "Arrow buttons";
+"Appearance.Left" = "Left";
+"Appearance.Right" = "Right";
+"Appearance.Reset" = "Restore default appearance";
 "About.Title" = "About the game";
 "About.Description" = "A sliding puzzle about crystals and finding the perfect route.";
 "About.Version" = "Version %@ (build %@)";
@@ -15,6 +46,7 @@
 "Cell.Coordinates" = "Row %d, column %d";
 "Cell.Crystal" = "crystal";
 "Cell.Exit" = "exit";
+"Cell.ExitOpen" = "Exit open";
 "Cell.Hazard" = "hazard";
 "Cell.Stop" = "stop ring";
 "Cell.Traveller" = "traveller";
@@ -39,11 +71,17 @@
 "Hint.Direction" = "Try the highlighted direction.";
 "Hint.NoRoute" = "No route from here. Undo a move or restart.";
 "Restart.Confirm" = "Restart this route?";
-"Result.Defeat" = "Caught in the current.";
+"Result.Defeat" = "Hit a trap";
 "Result.Undo" = "Undo and choose a different direction.";
-"Result.Victory" = "A beautiful landing.";
+"Result.Victory" = "Level complete";
 "Game.Limit" = "Finish in %d moves";
-"Result.Exhausted" = "No moves left.";
+"Game.LastMove" = "Last move";
+"Game.FewMoves" = "%d moves left";
+"Game.ManyMoves" = "%d moves left";
+"Game.MovesUsed" = "Moves %d/%d";
+"Game.Crystals" = "%d of %d crystals";
+"Result.SolvedCount" = "%@ · Puzzles solved: %d";
+"Result.Exhausted" = "Out of moves";
 "Result.Budget" = "Reach the exit within %d moves. Undo or restart.";
 "Result.Perfect" = "Perfect route · %d moves";
 "Hint.OverBudget" = "This route exceeds the limit. Undo a move.";
@@ -67,7 +105,7 @@
 
 "Privacy.Title" = "Privacy & support";
 "Privacy.Summary" = "Glintwake does not collect or transmit your gameplay data. There are no accounts, ads, analytics or tracking. Puzzles are generated on your device.";
-"Privacy.Local" = "Your current puzzle, moves, solved counts and sound preferences are saved locally. The app does not sync them between devices. System backups may include local app data.";
+"Privacy.Local" = "Your current puzzle, moves, solved counts, sound and appearance preferences are saved locally. The app does not sync them between devices. System backups may include local app data.";
 "Privacy.Support" = "Opening a web link uses your browser. If you email support, the developer receives the information you choose to send.";
 "Privacy.FullPolicy" = "Read the full privacy policy";
 "Privacy.SupportPage" = "Help and contact details";

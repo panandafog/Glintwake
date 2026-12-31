@@ -11,9 +11,10 @@ import struct
 import subprocess
 import sys
 
+from release.scenes import SCENES, screenshot_name
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DEST = ROOT / "AppStore/screenshots"
-SCENES = ["gameplay", "planning", "difficulty", "victory"]
 ACCEPTED = {"iPhone": {(1320, 2868), (1290, 2796), (1260, 2736), (1284, 2778), (1242, 2688)},
             "iPad": {(2064, 2752), (2048, 2732)}, "macOS": {(1280, 800), (2560, 1600), (1440, 900), (2880, 1800)}}
 DUO_SIZES = {"primary": {(1398, 2034), (2034, 1398)},
@@ -36,6 +37,7 @@ def main():
         raise SystemExit(__doc__)
     staged = []
     identities = set()
+    expected = set()
     for run_arg in sys.argv[1:]:
         run = pathlib.Path(run_arg).resolve()
         manifest = json.loads((run / "run.json").read_text())
@@ -50,8 +52,10 @@ def main():
                     raise SystemExit(f"Duo needs an explicit supported display: {device}")
                 label = device["name"] + (f" · дисплей {display}" if display else "")
                 devices[label] = ("iPhone-Duo" if is_duo else device["family"], display)
-        expected = {(family, display, language, scene) for family, display in devices.values()
-                    for language in config["languages"] for scene in SCENES}
+        matrix = {(family, display, language, scene) for family, display in devices.values()
+                  for language in config["languages"] for scene in config["scenes"]}
+        expected.update((family, display, language, scene) for family, display in devices.values()
+                        for language in ("en-US", "ru-RU") for scene in SCENES)
         actual = set()
         for artifact in manifest["artifacts"]:
             family, display = devices.get(artifact["device"], (None, None))
@@ -76,12 +80,14 @@ def main():
             if (width, height) not in sizes or (warning and not known_duo_warning):
                 raise SystemExit(f"Invalid store dimensions/validation: {source}: {width}×{height}")
             folder = DEST / family / display if display else DEST / family
-            target = folder / language / f"{SCENES.index(scene)+1:02d}-{scene}.png"
+            target = folder / language / screenshot_name(scene)
             staged.append((source, target, width, height, str(run)))
             identities.add(identity)
             actual.add(identity)
-        if actual != expected:
-            raise SystemExit(f"Incomplete capture matrix in {run}: missing {expected - actual}")
+        if actual != matrix:
+            raise SystemExit(f"Incomplete capture matrix in {run}: missing {matrix - actual}")
+    if not expected or identities != expected:
+        raise SystemExit(f"Provide all scenes and languages together. Missing {expected - identities}")
     # Check all content before copying anything, including launch frames which
     # show Duo's status area but no game. This complements manual visual review.
     subprocess.run(["xcrun", "swift", str(ROOT / "Scripts/verify-screenshot-content.swift"),

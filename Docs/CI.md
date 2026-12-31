@@ -10,18 +10,14 @@ on Linux and validates real fastlane deliver options using Ruby. No Apple reques
 transports, user Keychain access or screenshot captures occur in these tests.
 Temporary signing fixtures use generated keys, certificates and CMS profiles.
 
-Upload and review are separate manual workflows described in
-[App Store release automation](APP_STORE_RELEASE_AUTOMATION.md). Review runs on
-Linux; distribution packaging runs on macOS. Their shared concurrency lock is not
-cancelled by a later run. Run/attempt-aware summaries preserve successful platform
-results across partial reruns and expose early startup errors.
+[App Store release automation](APP_STORE_RELEASE_AUTOMATION.md) documents three
+manual workflows. Upload selects one build number for both platforms. Preparation
+uses the same number to attach the processed builds and verify the store data.
+Submission requires a separate, explicitly confirmed dispatch on master. None of
+these jobs publishes a version to users.
 
-Changes to the split pipeline are being prepared on dev. The master branch and
-published release are left untouched. The app marketing version/build need not
-change for CI-only edits. An upload can select a new shared build automatically;
-retries and review always use the exact prior build number.
-
-Local validation of this migration: 113 offline release-automation tests, 20 Swift
-core tests in Release, native iOS and Mac Release compilation and bundle checks,
-reproducible project generation, actionlint and real fastlane option validation.
-No signing/upload/review mutation in Apple was performed for these CI changes.
+Distribution packaging runs on macOS with Xcode 27.2. Review jobs run on Linux.
+All three workflows share a concurrency group with cancellation disabled.
+Upload and preparation summaries preserve successful platform results across
+partial reruns. Submission requires a fresh dispatch after inspecting Apple’s
+state, limited to platforms that still have unsubmitted drafts.

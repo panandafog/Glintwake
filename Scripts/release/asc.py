@@ -1,4 +1,4 @@
-"""Small allowlisted Apple API client. It cannot submit or publish a release."""
+"""Apple API client for upload and preparation. The default client cannot submit."""
 import base64
 import hashlib
 import itertools
@@ -108,21 +108,27 @@ class Client:
         self.opener = opener or urllib.request.build_opener(NoRedirect())
         self.sleep = sleep
 
+    def authorize_write(self, method, path, data):
+        if not any(re.fullmatch(p, path) for p in MUTATIONS.get(method, [])):
+            raise ReleaseError("Refused mutation: submission/publishing endpoints are unavailable.")
+        if any(k in json.dumps(data or {}) for k in ('"submitted"', '"cancel"', '"canceled"', '"earliestReleaseDate"')):
+            raise ReleaseError("Refused submission or release-setting change.")
+        if '"releaseType"' in json.dumps(data or {}):
+            # Only a newly created version may be given an initial manual release policy.
+            attrs = (data or {}).get("data", {}).get("attributes", {})
+            if not (method == "POST" and path == "/v1/appStoreVersions" and attrs.get("releaseType") == "MANUAL"):
+                raise ReleaseError("Refused submission or release-setting change.")
+
     def request(self, method, path, data=None, params=None):
         url = path if path.startswith("https://") else ORIGIN + path
         parsed = urllib.parse.urlparse(url)
         if parsed.scheme != "https" or parsed.netloc != "api.appstoreconnect.apple.com" or parsed.fragment:
             raise ReleaseError("Refused API URL outside Apple's API origin.")
         if method != "GET":
-            if parsed.query or not any(re.fullmatch(p, parsed.path) for p in MUTATIONS.get(method, [])):
-                raise ReleaseError("Refused mutation: submission/publishing endpoints are unavailable.")
-            if any(k in json.dumps(data or {}) for k in ('"submitted"', '"cancel"', '"releaseType"', '"earliestReleaseDate"')):
-                # The sole allowed releaseType is the conservative initial value
-                # of a newly created version, never an edit of existing settings.
-                attrs = (data or {}).get("data", {}).get("attributes", {})
-                if not (method == "POST" and parsed.path == "/v1/appStoreVersions" and attrs.get("releaseType") == "MANUAL"
-                        and not any(k in json.dumps(data) for k in ('"submitted"', '"cancel"', '"earliestReleaseDate"'))):
-                    raise ReleaseError("Refused submission or release-setting change.")
+            if parsed.query or params:
+                raise ReleaseError("Refused mutation with query parameters.")
+            self.authorize_write(method, parsed.path, data)
+        retryable = method == "GET" or (method in {"PATCH", "DELETE"} and not parsed.path.startswith("/v1/reviewSubmissions/"))
         if params:
             url += ("&" if parsed.query else "?") + urllib.parse.urlencode(params)
         for attempt in range(5):
@@ -138,13 +144,13 @@ class Client:
                 except (ValueError, AttributeError):
                     errors = []
                 error.close()
-                if (error.code == 429 or error.code >= 500) and method in {"GET", "PATCH", "DELETE"} and attempt < 4:
+                if (error.code == 429 or error.code >= 500) and retryable and attempt < 4:
                     delay = error.headers.get("Retry-After", "") if error.headers else ""
                     self.sleep(min(float(delay) if delay.isdigit() else 2 ** attempt, 60))
                     continue
                 raise ApiError(error.code, errors, f"{method} {parsed.path}") from None
             except (OSError, TimeoutError):
-                if method in {"GET", "PATCH", "DELETE"} and attempt < 4:
+                if retryable and attempt < 4:
                     self.sleep(2 ** attempt)
                     continue
                 raise ReleaseError("Apple API network timeout/failure. Rerun the same stage; ambiguous POSTs are not blindly retried.") from None

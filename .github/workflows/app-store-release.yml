@@ -91,7 +91,7 @@ jobs:
     name: Upload build (${{ matrix.platform }})
     needs: audit
     if: needs.audit.result == 'success'
-    runs-on: ${{ vars.RELEASE_MACOS_RUNNER || 'macos-26' }}
+    runs-on: ${{ vars.RELEASE_MACOS_RUNNER || 'xcode-27' }}
     timeout-minutes: 120
     environment: app-store
     strategy:
@@ -100,6 +100,7 @@ jobs:
       matrix:
         platform: [ios, macos]
     env:
+      DEVELOPER_DIR: ${{ format('{0}/Contents/Developer', vars.RELEASE_XCODE_APP || '/Applications/Xcode_27.2.app') }}
       RELEASE_MODE: ${{ inputs.source == 'artifact' && 'upload' || 'full' }}
       RELEASE_PLATFORM: ${{ matrix.platform }}
       REQUESTED_PLATFORM: ${{ inputs.platform }}
@@ -133,14 +134,10 @@ jobs:
       - name: Configure Xcode
         id: configure_xcode
         if: steps.selected.outputs.run == 'true'
-        env:
-          RELEASE_XCODE_APP: ${{ vars.RELEASE_XCODE_APP }}
         shell: bash
         run: |
-          if [[ -n "$RELEASE_XCODE_APP" ]]; then
-            sudo xcode-select -s "$RELEASE_XCODE_APP/Contents/Developer"
-          fi
           xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
       - name: Initialize release identity and validate signing inputs
         id: init
         env:

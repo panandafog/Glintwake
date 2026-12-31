@@ -1,1 +1,6 @@
-Added an About the game screen with the app version, build number, and links to support and the privacy policy. Find it in How to play.
+Open the palette next to Help to mix eight board styles with six color palettes. Choose Day, Night or Auto, and move the arrows to either side.
+
+• On iPhone Duo, fold or unfold the screen without losing your place.
+• On iPhone and iPad, you can match the Home Screen icon to your board.
+• Win and loss messages now slide into the controls area while the board stays in place. Buttons keep their color between moves.
+• Find the version, support and privacy links in How to play → About the game.

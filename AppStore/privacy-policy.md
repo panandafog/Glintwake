@@ -1,6 +1,6 @@
 # Glintwake Privacy Policy / Политика конфиденциальности Glintwake
 
-Effective date / Дата вступления в силу: **2026-11-11**
+Effective date / Дата вступления в силу: **2026-12-30**
 
 ## English
 
@@ -12,8 +12,8 @@ Andrei Pantiukhin. No account or registration is required.
 ### Gameplay and local storage
 
 The app generates puzzles on your device. Your current board, move history, solved
-counts for each difficulty, completion status and sound preferences are stored
-locally in the app's settings. Older local save formats may be retained when the
+counts for each difficulty, completion status, and preferences for sound and appearance
+are stored locally in the app's settings. Older local save formats may be retained when the
 app migrates your progress. Glintwake does not send this information to the developer
 or operate a server for gameplay or cloud synchronization.
 
@@ -76,8 +76,8 @@ Glintwake — офлайн-головоломка со скольжением д
 ### Игровые данные и локальное хранение
 
 Поля создаются на устройстве. Текущее поле, история ходов, счётчики побед по
-сложностям, отметка прохождения и настройки звука сохраняются локально в настройках
-приложения. При переносе прогресса приложение может сохранять старые версии
+сложностям, отметка прохождения и настройки звука и оформления сохраняются на устройстве.
+При переносе прогресса приложение может сохранять старые версии
 локальных сохранений. Glintwake не передаёт эти данные разработчику и не использует
 сервер для игры или облачной синхронизации.
 

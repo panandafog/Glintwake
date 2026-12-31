@@ -5,8 +5,9 @@ import XCTest
 final class StoreScreenshots: XCTestCase {
     func test01Gameplay() throws { try capture("gameplay") }
     func test02Planning() throws { try capture("planning") }
-    func test03Difficulty() throws { try capture("difficulty") }
+    func test03Appearance() throws { try capture("appearance") }
     func test04Victory() throws { try capture("victory") }
+    func test05Difficulty() throws { try capture("difficulty") }
 
     private func capture(_ scene: String) throws {
         continueAfterFailure = false

@@ -1,0 +1,54 @@
+name: Submit App Store Review
+run-name: Submit · build ${{ inputs.build_number }} · ${{ inputs.platform }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Submit the ready draft for these platforms
+        type: choice
+        options: [both, ios, macos]
+        required: true
+      build_number:
+        description: Exact build from Prepare App Store Review
+        type: string
+        required: true
+      confirmation:
+        description: Type SUBMIT followed by version, (build) and platform, e.g. SUBMIT 0.2.0 (7) both
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: glintwake-app-store-release
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    name: Verify the selected drafts and send them to Apple for review
+    if: github.repository == 'panandafog/Glintwake' && github.ref == 'refs/heads/master' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: app-store
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install -r Scripts/release/requirements.txt
+      - name: Require matching build, metadata, screenshots and manual release
+        env:
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_PRIVATE_KEY_P8_BASE64: ${{ secrets.ASC_PRIVATE_KEY_P8_BASE64 }}
+          REVIEW_PLATFORM: ${{ inputs.platform }}
+          REVIEW_BUILD: ${{ inputs.build_number }}
+          REVIEW_CONFIRM: ${{ inputs.confirmation }}
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 -m Scripts.release.submit | tee -a "$GITHUB_STEP_SUMMARY"

@@ -15,6 +15,12 @@ macOS 14 or later. No account or internet connection is needed to play.
   **Another puzzle**. Replacing a puzzle does not count as solving it.
 - **Hint** highlights a next move if an optimal finish is still possible. Otherwise,
   undo a move or restart. **Sound** controls effects and background music separately.
+- Open **Appearance** with the palette button beside Help. You can change the
+  board style, colors and arrow position without losing your current route.
+  Choose **Day** or **Night** for any palette, or **Auto** to follow the system.
+- On iPhone and iPad, the Home Screen icon updates when you close **Appearance**.
+  The system controls icon tint and transparency. Turn off **Match icon to board**
+  to restore the original icon and keep your board.
 - On Mac, use Q W E / A D / Z X C or arrow keys. The play screen never scrolls.
 - Progress is stored locally and does not sync across devices.
 
@@ -35,6 +41,13 @@ Glintwake работает на iPhone/iPad с iOS/iPadOS 17 и новее и н
   выбрать **Другое поле**. Замена поля не засчитывается как победа.
 - **Подсказка** выделяет следующий ход, если ещё можно уложиться в лимит. Иначе
   отмените ход или начните заново. В разделе **Звук** музыка и эффекты отключаются отдельно.
+- Нажмите на палитру рядом со справкой, чтобы открыть **Оформление**. Стиль поля,
+  цвета и расположение стрелок можно менять прямо во время игры. Ходы сохранятся.
+  Для каждой палитры доступны режимы **День** и **Ночь**. В режиме **Авто**
+  оформление меняется вместе с системной темой.
+- На iPhone и iPad иконка обновится, когда вы закроете **Оформление**.
+  Тонировку и прозрачность задаёт система. Чтобы вернуть исходную иконку
+  и сохранить оформление поля, выключите **Иконка в стиле поля**.
 - На Mac: Q W E / A D / Z X C или стрелки. Игровой экран не прокручивается.
 - Прогресс хранится локально и не синхронизируется между устройствами.
 

@@ -5,7 +5,7 @@ crystals, plan your stops, and reach the activated exit using sliding moves.
 
 ## Run
 
-Open `Glintwake.xcodeproj` in Xcode 16 or newer (validated with Xcode 26.6).
+Open `Glintwake.xcodeproj` in Xcode. The release workflows use Xcode 27.2.
 
 - **Glintwake** is the single app target and scheme: choose an iPhone/iPad
   (iOS 17+) or **My Mac** (native macOS 14+) as the run destination.
@@ -32,7 +32,7 @@ run `xcodegen generate` (XcodeGen is only a development tool).
   otherwise it asks you to undo.
 - Mac: Q W E / A D / Z X C; arrow keys for cardinal moves.
 
-Only the current board, its move history, a one-time completion flag, and solved
+The current board, its move history, a one-time completion flag, and solved
 counts for each difficulty are saved locally. The actual board is stored, so a
 generator update cannot replace an unfinished puzzle. Undoing or restarting a
 completed board never increments the count again. Switching difficulty or choosing
@@ -52,9 +52,40 @@ Formatted values have complete localized format strings, including accessibility
 The play screen does not scroll: the board fits the space remaining after controls,
 with a side-by-side arrangement in wide windows. Instructions live in Help.
 The native Mac window starts at 420×640 and can shrink to 340×500 points.
-Only the help and difficulty picker sheets scroll.
+Settings and help sheets can scroll independently of the play screen.
+After the final slide, the direction pad gives way to the result in the same space.
+A check, a stop arrow and an exclamation mark distinguish a win, an exhausted
+move budget and a trap. With Reduce Motion enabled the panels crossfade and
+the marks are static. Rotating the device, folding an iPhone Duo or restoring
+a finished board does not replay the result animation.
 Help → **About the game** shows the installed version and build number, the author,
 and links to support and the privacy policy. Version details come from the app bundle.
+
+## Appearance
+
+Open the paint palette beside Help to change the board, colors and arrow position.
+Each choice applies immediately and is saved locally, independently of puzzle progress.
+**Restore default appearance** selects Classic, Mint, Auto and left-hand arrows.
+
+- Classic shows the full 7×7 board and the used/limit counter.
+- Prism uses faceted gems, Orbit uses round cells, and Blueprint uses a continuous
+  grid with hatched walls.
+- Arcade has pixel art and brick walls. In Pond a frog slides over lily pads and
+  collects golden lotus flowers. Glass joins the tiles into stained-glass panels.
+  Keycaps gives the board and controls raised edges and uses recessed vents for walls.
+- All styles except Classic show remaining moves and put the sound button in the
+  header. They use the outer wall as a frame, leaving more room for the same
+  playable cells. The solver, swipes, hint paths and saved coordinates stay the same.
+- Mint, Dusk, Graphite, Sand, Ice and Bloom each have a light and a dark variant.
+  **Day** and **Night** keep the chosen brightness across palette changes.
+  **Auto** follows system appearance, including changes while the game is open.
+  Existing saved palettes keep their original brightness on upgrade.
+- On iPhone and iPad, **Match icon to board** is on by default. Changing the board
+  style or palette updates the Home Screen icon once when Appearance closes.
+  Classic with Mint uses the original icon. Turning off matching also restores
+  that icon and keeps the selected board. iOS controls the Home Screen's dark,
+  tinted and clear appearances independently of the game's Day and Night modes.
+  The system may show its own notice after an icon change.
 
 ## Audio
 
@@ -119,8 +150,9 @@ FramePilot setup are documented in [Docs/FramePilot.md](Docs/FramePilot.md).
 Signed archive validation, App Store Connect fields and device/TestFlight checks
 remain release gates; local preparation does not submit or publish the app.
 Release automation and the one-time GitHub/Apple setup are documented in
-[App Store release automation](Docs/APP_STORE_RELEASE_AUTOMATION.md). The manual
-GitHub workflow prepares a Draft Review Submission; the owner presses Submit for Review.
+[App Store release automation](Docs/APP_STORE_RELEASE_AUTOMATION.md). Separate
+manual workflows upload the build, prepare a draft and submit it for review.
+Publication after approval stays manual in App Store Connect.
 The generator guarantees solvability, not a unique or aesthetically ideal route.
 
 ## Tests
@@ -136,9 +168,11 @@ rejection of obvious routes, exact order penalties, rotation and gem-order invar
 a 40-seed check against concentration at eleven moves,
 profile-specific fallback boards, and completion credit across undo, restart,
 serialization, and puzzle replacement, plus migration of old movement rules.
-UI tests cover a full restart after exhausting the move limit, the strict move limit,
+UI tests cover switching styles mid-route and after victory, stable board dimensions
+for all three outcomes, result buttons in portrait and landscape, a full restart
+after exhausting the move limit, the strict move limit,
 one-time counters, next puzzle, changing difficulty, skipping a puzzle, restoring
-the exact current board, sound preferences, and Russian portrait/landscape layouts.
+the exact current board, sound and appearance preferences, and Russian portrait/landscape layouts.
 iPhone direction buttons remain 56×56 points; the play screen never scrolls.
 
 Source layout:
@@ -153,6 +187,20 @@ Regenerate the icon with:
 
 ```sh
 xcrun swift Scripts/render-icon.swift Assets/Assets.xcassets/AppIcon.appiconset
+```
+
+The alternative iOS icons are checked in. After changing their artwork, palette
+or style names, regenerate them from the same SwiftUI views as the picker preview.
+The catalog contains 47 sets with standard, transparent dark and grayscale tinted
+images. iOS renders the final Home Screen treatment. An unchanged choice, a
+screenshot fixture or an automated UI test never calls the icon-changing API.
+
+```sh
+mkdir -p Build/Tools &&
+  xcrun swiftc -O -swift-version 6 -parse-as-library -D BOARD_ICON_RENDERER \
+    Sources/Core/Game.swift Sources/App/{Appearance,String+Localization,BoardArtwork,ArcadeArtwork,PondArtwork,BoardFinishes,BoardIcon}.swift \
+    Scripts/render-board-icons.swift -o Build/Tools/render-board-icons &&
+  Build/Tools/render-board-icons Assets/Assets.xcassets/BoardIcons
 ```
 
 CI runs solver/generator tests and unsigned native Release builds on dev pushes

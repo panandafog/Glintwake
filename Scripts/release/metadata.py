@@ -6,6 +6,8 @@ import struct
 
 import yaml
 
+from .scenes import SCENES, screenshot_name
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PLATFORMS = {"ios": "IOS", "macos": "MAC_OS"}
 # Repository folders use regional identifiers; ASC uses its own locale shortcodes.
@@ -75,6 +77,9 @@ def identity(platform, build_override="", root=ROOT):
 
 def metadata(root=ROOT):
     config = json.loads((root / "AppStore/release.json").read_text())
+    slots = [(g["platform"], g["displayType"]) for g in config["screenshotGroups"]]
+    if len(set(slots)) != len(slots) or any(not slot for _, slot in slots):
+        raise ReleaseError("Each screenshot group needs a distinct Apple display type.")
     text = (root / config["metadataSource"]).read_text()
     common = dict(re.findall(r"^\| ([^|]+?) \| ([^|]*?) \|$", text, re.M))
     localizations = {}
@@ -114,11 +119,25 @@ def release_notes(version, locale, root=ROOT):
 
 
 def screenshot_files(group, locale, root=ROOT):
-    files = sorted((root / "AppStore/screenshots" / group["folder"] / locale).glob("*.png"))
-    if len(files) != 4:
-        raise ReleaseError(f"Expected four screenshots: {group['folder']}/{locale}.")
-    for file in files:
-        data = file.read_bytes()
-        if data[:8] != b"\x89PNG\r\n\x1a\n" or list(struct.unpack(">II", data[16:24])) != group["size"] or data[25] not in (0, 2):
-            raise ReleaseError(f"Invalid screenshot dimensions/opacity: {file.name}.")
+    # Both Duo displays share one ordered App Store Connect set. Uploading the
+    # folders independently would replace the first display with the second.
+    base = root / "AppStore/screenshots" / group["folder"]
+    if group["displayType"] == "APP_IPHONE_DUO":
+        if [d["folder"] for d in group.get("displays", [])] != ["primary-1", "primary"]:
+            raise ReleaseError("iPhone Duo needs the inner and outer display in one ordered set.")
+    displays = group.get("displays") or [dict(folder="", size=group["size"])]
+    files = []
+    for display in displays:
+        folder = base / display["folder"] / locale
+        frames = [folder / screenshot_name(scene) for scene in SCENES]
+        if set(frames) != set(folder.glob("*.png")):
+            raise ReleaseError(f"Expected all {len(frames)} named screenshots: {folder.relative_to(root)}.")
+        for file in frames:
+            data = file.read_bytes()
+            if (len(data) < 33 or data[:8] != b"\x89PNG\r\n\x1a\n" or
+                    list(struct.unpack(">II", data[16:24])) != display["size"] or data[25] not in (0, 2)):
+                raise ReleaseError(f"Invalid screenshot dimensions/opacity: {file.relative_to(root)}.")
+        files.extend(frames)
+    if len(files) > 10 or len(files) != len(set(files)):
+        raise ReleaseError(f"Duplicate or oversized screenshot set: {group['folder']}/{locale}.")
     return files

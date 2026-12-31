@@ -12,4 +12,5 @@ AppStore/release-notes/<MARKETING_VERSION>/ru-RU.txt
 
 Use truthful public release notes, plain UTF-8 text, 1–4000 characters.
 The initial release needs no What's New. Missing optional files never clear remote
-values; an update without local or existing server notes stops with a diagnostic.
+values. Preparing an update requires local or existing server notes. The separate
+submission workflow checks the exact text of both local files against Apple.
